@@ -7,3 +7,6 @@ save.json
 
 # 游戏原始 bundle（4MB，按需下载，见 README）
 app_curl.js
+
+# 本机代理工具，不提交
+clash_node.cjs

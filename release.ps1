@@ -14,11 +14,6 @@ function Step($name) { Write-Host ""; Write-Host "=== $name ===" -ForegroundColo
 function Ok($msg)    { Write-Host "  [PASS] $msg" -ForegroundColor Green }
 function Bad($msg)   { Write-Host "  [FAIL] $msg" -ForegroundColor Red; $script:fail++ }
 
-function Test-GitHub {
-  $r = Run-Git @('ls-remote', '--heads', 'origin', 'main')
-  return $r.Code -eq 0
-}
-
 # git 的进度输出走 stderr，在 ErrorActionPreference=Stop 下会被当成异常；
 # 这里统一用 Continue + 捕获输出，只看退出码。
 function Run-Git([string[]]$gitArgs) {
@@ -31,20 +26,6 @@ function Run-Git([string[]]$gitArgs) {
 }
 
 Set-Location $root
-
-Step '0. network (github)'
-if (Test-GitHub) {
-  Ok 'github reachable'
-} else {
-  Write-Host '  github unreachable, switching Clash Verge node...' -ForegroundColor Yellow
-  $nodeExe = $node
-  foreach ($n in @('🇭🇰|香港-IEPL 01','🇭🇰|香港-IEPL 02','🇭🇰|香港-IEPL 03','🇭🇰|香港-中转 01')) {
-    & $nodeExe (Join-Path $root 'clash_node.cjs') set '节点选择' $n 2>&1 | Out-Null
-    Start-Sleep -Seconds 3
-    if (Test-GitHub) { Ok ("switched to " + $n); break }
-  }
-  if (-not (Test-GitHub)) { Bad 'github still unreachable after switching nodes' }
-}
 
 Step '1. sync endpoint'
 try {
