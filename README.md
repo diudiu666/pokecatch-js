@@ -1,3 +1,11 @@
+﻿> ## 声明
+>
+> 本项目**完全出于学习与研究目的**，用于练习数据提取、规则复刻与工程化发布流程，不提供任何游戏作弊服务，也不修改游戏战绩。
+>
+> - 游戏《PokeCatch》及其角色、数据、图像版权归原作者所有；本仓库中的数值与结构信息来自对公开前端代码的阅读与整理。
+> - **如有侵权，请联系删除**（提 Issue 或邮件均可，会立即处理）。
+> - 运行环境**依托浏览器扩展「篡改猴」（Tampermonkey）**，脚本本身只读取存档并给出阵容建议。
+> - 请勿用于商业用途。
 # pokecatch
 
 PokeCatch（pokecatch-online.app）换阵助手：从游戏代码里提取规则，用真实伤害公式为每个章节算出最优六人，并在失败后自动换阵。
@@ -59,3 +67,4 @@ powershell -ExecutionPolicy Bypass -File release.ps1
 ## 存档读取
 
 游戏存档在 Chrome 的 Local Storage（LevelDB）。插件每 20 秒把存档推送到 `127.0.0.1:8766`，由 `save_sync.py` 写成 `live_save.json`；离线时也可用 `read_save3.cjs` 直接解析 LevelDB 日志。
+
