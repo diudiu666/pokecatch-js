@@ -13,6 +13,16 @@ $script:fail = 0
 function Step($name) { Write-Host ""; Write-Host "=== $name ===" -ForegroundColor Cyan }
 function Ok($msg)    { Write-Host "  [PASS] $msg" -ForegroundColor Green }
 function Bad($msg)   { Write-Host "  [FAIL] $msg" -ForegroundColor Red; $script:fail++ }
+# git 的进度输出走 stderr，在 ErrorActionPreference=Stop 下会被当成异常；
+# 这里统一用 Continue + 捕获输出，只看退出码。
+function Run-Git([string[]]$gitArgs) {
+  $prev = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  $out = & git @gitArgs 2>&1 | Out-String
+  $code = $LASTEXITCODE
+  $ErrorActionPreference = $prev
+  return @{ Code = $code; Out = $out }
+}
 
 Set-Location $root
 
@@ -116,13 +126,13 @@ if (Test-Path 'D:\workspaces\tampermonkey-ext') {
   Bad 'extension dir not found'
 }
 
-& git add -A
-& git diff --cached --quiet
-if ($LASTEXITCODE -eq 0) {
+$rAdd = Run-Git @('add','-A'); if ($rAdd.Code -ne 0) { Bad 'git add failed' }
+$rDiff = Run-Git @('diff','--cached','--quiet')
+if ($rDiff.Code -eq 0) {
   Ok 'no file changes to commit'
 } else {
-  & git commit -m ("release v" + $builtVersion) | Out-Null
-  if ($LASTEXITCODE -eq 0) { Ok ("committed: " + (& git log --oneline -1)) } else { Bad 'git commit failed' }
+  $rCommit = Run-Git @('commit','-m',("release v" + $builtVersion))
+  if ($rCommit.Code -eq 0) { $rLog = Run-Git @('log','--oneline','-1'); Ok ("committed: " + $rLog.Out.Trim()) } else { Bad 'git commit failed' }
 }
 
 # 网络不稳时重试；并用 HTTP/1.1 + 大 postBuffer（大文件推送更稳）
@@ -130,16 +140,18 @@ if ($LASTEXITCODE -eq 0) {
 & git config http.version HTTP/1.1 2>$null | Out-Null
 $pushed = $false
 for ($try = 1; $try -le 5; $try++) {
-  & git push 2>&1 | Out-Null
-  if ($LASTEXITCODE -eq 0) { $pushed = $true; Ok ("pushed to origin (attempt " + $try + ")"); break }
+  $rPush = Run-Git @('push')
+  if ($rPush.Code -eq 0) { $pushed = $true; Ok ("pushed to origin (attempt " + $try + ")") ; break }
   Write-Host ("  [RETRY] push attempt " + $try + " failed, waiting...") -ForegroundColor Yellow
   Start-Sleep -Seconds (5 * $try)
 }
 if (-not $pushed) { Bad 'git push failed after 5 attempts (network or credentials)' }
 
-$localSha = (& git rev-parse HEAD).Trim()
-$remoteLine = & git ls-remote --heads origin main 2>&1
-if ($LASTEXITCODE -eq 0 -and $remoteLine) {
+$rRev = Run-Git @('rev-parse','HEAD')
+$localSha = $rRev.Out.Trim()
+$rRemote = Run-Git @('ls-remote','--heads','origin','main')
+$remoteLine = $rRemote.Out.Trim()
+if ($rRemote.Code -eq 0 -and $remoteLine) {
   $remoteSha = ($remoteLine -split "\s+")[0]
   if ($localSha -eq $remoteSha) { Ok ("remote in sync " + $localSha.Substring(0,8)) }
   else { Bad ("remote out of sync: local " + $localSha.Substring(0,8) + " vs remote " + $remoteSha.Substring(0,8)) }
