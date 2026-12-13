@@ -54,12 +54,13 @@ const BDATA = JSON.parse(BUILT.match(/const DATA = (\{[\s\S]*?\});\r?\n/)[1]);
 const trashPool = BDATA.trashPool || {};
 const trashUnknown = BDATA.trashUnknown || {};
 const cfg = BDATA.cfg || {};
+const needFights = BDATA.needFights || {};
 
 const eff = (atk, defs) => defs.reduce((m, t) => m * (chart[atk]?.[t] ?? 1), 1);
 const ctx = { species, chapters, chart, eff, Math, Number, Object, Set, Array, Map, JSON };
-const fn = new Function('species', 'chapters', 'chart', 'eff', 'fam', 'trashPool', 'trashUnknown', 'cfg',
+const fn = new Function('species', 'chapters', 'chart', 'eff', 'fam', 'trashPool', 'trashUnknown', 'needFights', 'cfg',
   block + '\nreturn { buildFights, scoreOf, recommend };');
-const { buildFights, recommend } = fn(species, chapters, chart, eff, fam, trashPool, trashUnknown, cfg);
+const { buildFights, recommend } = fn(species, chapters, chart, eff, fam, trashPool, trashUnknown, needFights, cfg);
 
 // 合成一个 box：每 15 级一档，覆盖各地属性
 const TYPES_SAMPLE = [3, 6, 9, 65, 68, 94, 143, 149, 130, 76, 82, 181, 212, 230, 248, 282, 376, 445];

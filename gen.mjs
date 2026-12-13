@@ -111,6 +111,21 @@ d.STORY.CHAPTERS.forEach((c, i) => {
   if (unknown.size) trashUnknown[i + 1] = [...unknown];
 });
 
+
+// 两次回复点之间最多的训练家战斗数（章节内的连续消耗要求）
+const needFights = {};
+d.STORY.CHAPTERS.forEach((c, i) => {
+  let seg = 0, maxSeg = 0, heals = 0, total = 0;
+  for (const s of c.steps || []) {
+    if (s.kind === 'route') { seg += (s.trainers || 0); total += (s.trainers || 0); }
+    else if (s.kind === 'trainer') { seg += 1; total += 1; }
+    else if (s.kind === 'heal') { heals++; if (seg > maxSeg) maxSeg = seg; seg = 0; }
+    else if (s.kind === 'gym') { if (seg > maxSeg) maxSeg = seg; seg = 0; }
+  }
+  if (seg > maxSeg) maxSeg = seg;
+  needFights[i + 1] = { need: Math.max(1, maxSeg), total, heals };
+});
+
 const cfg = {
   GYM_DAMAGE: d.CONFIG.GYM_DAMAGE,
   HP_BOOST: d.CONFIG.HP_BOOST,
@@ -118,7 +133,7 @@ const cfg = {
   LEGEND: d.CONFIG.LEGEND_ZONE,
 };
 
-const json = JSON.stringify({ species, chapters, chart, fam, trashPool, trashUnknown, cfg });
+const json = JSON.stringify({ species, chapters, chart, fam, trashPool, trashUnknown, needFights, cfg });
 console.log('payload bytes:', json.length);
 console.log('有沿途池的章节:', Object.keys(trashPool).length, '| 含未知职业的章节:', Object.keys(trashUnknown).length);
 const tpl = fs.readFileSync('stage_template.js', 'utf8');

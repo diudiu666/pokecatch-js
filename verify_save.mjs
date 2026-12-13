@@ -48,6 +48,7 @@ const BDATA = JSON.parse(BUILT.match(/const DATA = (\{[\s\S]*?\});\r?\n/)[1]);
 const trashPool = BDATA.trashPool || {};
 const trashUnknown = BDATA.trashUnknown || {};
 const cfg = BDATA.cfg || {};
+const needFights = BDATA.needFights || {};
 
 const eff = (atk, defs) => defs.reduce((m, t) => m * (chart[atk]?.[t] ?? 1), 1);
 
@@ -56,11 +57,11 @@ const a = src.indexOf('// ---------- 关卡 ----------');
 const b = src.indexOf('// ---------- 写入 / 自动 ----------');
 const block = src.slice(a, b).replace(/^\/\/ -+ .* -+$/gm, '');
 
-const fn = new Function('species', 'chapters', 'chart', 'eff', 'fam', 'trashPool', 'trashUnknown', 'cfg',
+const fn = new Function('species', 'chapters', 'chart', 'eff', 'fam', 'trashPool', 'trashUnknown', 'needFights', 'cfg',
   block + '\nreturn { buildFights, recommend, winRate, liveFight, fightsFor, trashFight };');
-const { buildFights, recommend, winRate, liveFight, fightsFor, trashFight } = fn(species, chapters, chart, eff, fam, trashPool, trashUnknown, cfg);
+const { buildFights, recommend, winRate, liveFight, fightsFor, trashFight } = fn(species, chapters, chart, eff, fam, trashPool, trashUnknown, needFights, cfg);
 
-const ch = SAVE.adv.chapter;
+const ch = SAVE.adv.chapter + 1;   // 存档里是 0 基
 // 直接用插件自己的 liveFight：只有首领战才按实时敌人，小怪一律回落到章节首领
 const live = liveFight(SAVE, ch);
 const fights = fightsFor(SAVE, ch);
@@ -100,11 +101,13 @@ console.log('换上:', inn.join('、') || '无');
 
 const wr = winRate(picked.map(m => ({ id: m.id, level: m.level })), fights[0].foes, SAVE);
 console.log('预计胜率:', wr + '%');
+console.log('续航:', rec.survival + ' 场 / 本段需 ' + rec.need + ' 场' + (rec.survival >= rec.need ? ' ✅' : ' ⚠'));
 
 // 家族检查
 const famOf = id => (fam && fam[id]) || id;
 const fams = picked.map(m => famOf(m.id));
 console.log('推荐队伍家族:', fams.join(','), '| 同家族重复:', fams.length !== new Set(fams).size ? '❌' : '✅ 无');
+
 
 
 

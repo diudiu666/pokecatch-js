@@ -1,7 +1,7 @@
 ﻿// ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.1.1
+// @version      5.2.0
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -17,7 +17,7 @@
   'use strict';
 
   const DATA = /*__DATA__*/;
-  const { species, chapters, chart, fam, trashPool, trashUnknown, cfg } = DATA;
+  const { species, chapters, chart, fam, trashPool, trashUnknown, needFights, cfg } = DATA;
 
   const TYPE_CN = {
     normal: '一般', fire: '火', water: '水', electric: '电', grass: '草', ice: '冰',
@@ -283,7 +283,74 @@
       picked.push(best); usedId.add(best.m.uid); usedFam.add(famOf(best.m.id));
     }
     picked.sort((a, b) => b.per[0].s - a.per[0].s);
-    return { picked, poolSize: scored.length, openAll, restricted: box !== all };
+
+    // 续航优化：等级到上限仍反复阵亡时，优先保证「两回复点之间能连打下来」
+    const teamOf = sel => sel.map(c => ({ id: c.m.id, level: c.m.level }));
+    const need = Math.max(1, ((needFights && needFights[chIdx]) || {}).need || 1);
+    let best = picked;
+    let bestScore = obj(picked);
+    let surv = survivalOf(teamOf(picked), chIdx, need + 2).fought;
+    if (surv < need) {
+      for (let pass = 0; pass < 2 && surv < need; pass++) {
+        for (let k = 0; k < best.length; k++) {
+          for (const cand of scored) {
+            if (best.some(p => p.m.uid === cand.m.uid)) continue;
+            if (best.some(p => famOf(p.m.id) === famOf(cand.m.id))) continue;
+            const trial = best.slice();
+            trial[k] = cand;
+            const sc = obj(trial);
+            if (sc < bestScore * 0.85) continue;      // 首领战力不能掉太多
+            const sv = survivalOf(teamOf(trial), chIdx, need + 2).fought;
+            if (sv > surv) { best = trial; surv = sv; bestScore = sc; }
+          }
+        }
+      }
+      best.sort((a, b) => b.per[0].s - a.per[0].s);
+    }
+
+    return { picked: best, poolSize: scored.length, openAll, restricted: box !== all, survival: surv, need };
+  }
+
+  // ---------- 续航：无回复连打，能撑过几场 ----------
+  function survivalOf(team, chIdx, maxFights) {
+    const c = chapters[chIdx] || {};
+    const pool = (trashPool && trashPool[chIdx]) || [];
+    if (!pool.length || !team.length) return { fought: 0, wiped: false, left: team.length, need: 1 };
+    const lv = Math.max(5, c.ace || c.cap || 50);
+    const need = Math.max(1, ((needFights && needFights[chIdx]) || {}).need || 1);
+    const limit = maxFights || (need + 2);
+    let A = team.map(m => ({ id: m.id, lv: m.level, hp: maxHpOf(species[m.id][3][0], m.level, statMult(m), 1) }));
+    let fought = 0;
+    for (let f = 0; f < limit; f++) {
+      // 用池子里最强的几只（按种族值总和降序），避免鲤鱼王这类打不死人的把续航算虚高
+      const ranked = pool.slice().sort((a, b) => {
+        const sa = species[a] ? species[a][3].reduce((x, y) => x + y, 0) : 0;
+        const sb = species[b] ? species[b][3].reduce((x, y) => x + y, 0) : 0;
+        return sb - sa;
+      });
+      const foes = [];
+      for (let k = 0; k < 3; k++) {
+        const id = ranked[(f + k) % ranked.length];
+        if (!id || !species[id]) continue;
+        foes.push({ id, lv, hp: maxHpOf(species[id][3][0], lv, 1, 1) });
+      }
+      if (!foes.length) break;
+      let i = 0, j = 0, tn = 0;
+      while (i < A.length && j < foes.length && tn++ < 400) {
+        const a = A[i], b = foes[j];
+        const pa = species[a.id], pb = species[b.id];
+        const first = statOf(pa[3][5], a.lv, 1) >= statOf(pb[3][5], b.lv, 1);
+        const hA = () => { b.hp -= dmgOf(a.id, a.lv, b.id, b.lv, 1, 1, 1); };
+        const hB = () => { a.hp -= dmgOf(b.id, b.lv, a.id, a.lv, 1, 1, 1); };
+        if (first) { hA(); if (b.hp > 0) hB(); } else { hB(); if (a.hp > 0) hA(); }
+        if (a.hp <= 0) i++;
+        if (b.hp <= 0) j++;
+      }
+      if (j < foes.length) return { fought, wiped: true, left: 0, need };
+      A = A.slice(i);
+      fought++;
+    }
+    return { fought, wiped: false, left: A.length, need };
   }
 
   // ---------- 用真实公式模拟胜率 ----------
@@ -627,6 +694,14 @@
         `现有阵容打不过。可上场 ${poolSize} 只、最高 Lv.${hi}；本章上限 Lv.${ch.cap}。` +
         (ch.cap > hi ? `建议先练到 ${ch.cap} 级` : '建议再抓几只本地区的精灵')));
     }
+    // 续航
+    const sv = (typeof rec.survival === 'number') ? rec.survival : null;
+    const nd = (typeof rec.need === 'number') ? rec.need : null;
+    if (sv != null && nd != null) {
+      const okSurv = sv >= nd;
+      s2b.appendChild(el('div', 'pcs-note',
+        '续航：无回复可连打 ' + sv + ' 场 / 本段需 ' + nd + ' 场' + (okSurv ? ' ✅' : ' ⚠ 可能撑不到下一个回复点')));
+    }
     panel.appendChild(s2b);
 
     panel.appendChild(s2);
@@ -675,7 +750,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.1.1';
+  const VERSION = '5.2.0';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}

@@ -46,6 +46,7 @@ const BDATA = JSON.parse(BUILT.match(/const DATA = (\{[\s\S]*?\});\r?\n/)[1]);
 const trashPool = BDATA.trashPool || {};
 const trashUnknown = BDATA.trashUnknown || {};
 const cfg = BDATA.cfg || {};
+const needFights = BDATA.needFights || {};
 
 const eff = (atk, defs) => defs.reduce((m, t) => m * (chart[atk]?.[t] ?? 1), 1);
 
@@ -53,9 +54,9 @@ const src = fs.readFileSync('stage_template.js', 'utf8');
 const a = src.indexOf('// ---------- 关卡 ----------');
 const b = src.indexOf('// ---------- 写入 / 自动 ----------');
 const block = src.slice(a, b).replace(/^\/\/ -+ .* -+$/gm, '');
-const fn = new Function('species', 'chapters', 'chart', 'eff', 'fam', 'trashPool', 'trashUnknown', 'cfg',
+const fn = new Function('species', 'chapters', 'chart', 'eff', 'fam', 'trashPool', 'trashUnknown', 'needFights', 'cfg',
   block + '\nreturn { buildFights, recommend, liveFight, leagueBlock, trashWeight, trashFight, fightsFor };');
-const { buildFights, recommend, liveFight, leagueBlock, trashWeight, fightsFor } = fn(species, chapters, chart, eff, fam, trashPool, trashUnknown, cfg);
+const { buildFights, recommend, liveFight, leagueBlock, trashWeight, fightsFor } = fn(species, chapters, chart, eff, fam, trashPool, trashUnknown, needFights, cfg);
 
 console.log('=== 联盟多连战识别 ===');
 const expect = { kanto: [10, 14], johto: [26, 30], hoenn: [44, 48], sinnoh: [61, 65], unova: [78, 83], kalos: [97, 101] };
