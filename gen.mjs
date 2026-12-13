@@ -4,17 +4,63 @@ const enr = JSON.parse(fs.readFileSync('story_enriched.json', 'utf8'));
 const zh = JSON.parse(fs.readFileSync('i18n_zh.json', 'utf8'));
 const ENC = JSON.parse(fs.readFileSync('encounters_full.json', 'utf8'));
 const MOVES = d.MOVES;
+const MOVE_STATUS = JSON.parse(fs.readFileSync('move_status.json', 'utf8'));  // 招式 -> [状态, 触发率]（来自游戏代码）
+const STATUS_RANK = { sleep: 6, paralysis: 5, freeze: 4, confusion: 3, tri: 3, poison: 2, burn: 1 };
 
 // 每只精灵：每个属性只留最强的那招（威力、物理/特殊）
 function movesOf(p) {
-  const best = new Map();
-  for (const [, k] of p.learn || []) {
-    const m = MOVES[k];
-    if (!m || m.cat === 'status' || !m.power) continue;
-    const cur = best.get(m.type);
-    if (!cur || m.power > cur[1]) best.set(m.type, [m.type, m.power, m.cat === 'spec' ? 1 : 0]);
+  const STAB = p.types || [];
+  const all = new Map();   // key -> move（同一招只保留一条，同时带威力和状态）
+  for (const [, key] of p.learn || []) {
+    const m = MOVES[key];
+    if (!m) continue;
+    const st = MOVE_STATUS[key];
+    const status = st && st[0] && (st[1] || 0) >= 10 ? st[0] : null;
+    const chance = status ? (st[1] || 0) : 0;
+    const isSpec = m.cat === 'spec' ? 1 : 0;
+    const power = m.cat === 'status' ? 0 : (m.power || 0);
+    all.set(key, { key, type: m.type, power, isSpec, status, chance, acc: m.acc ?? 100,
+      score: power * (STAB.includes(m.type) ? 1.5 : 1) * ((m.acc ?? 100) / 100) });
   }
-  return [...best.values()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+  const picked = [];
+  const usedKey = new Set();
+
+  // 1) 控制招：状态越强越优先，其次触发率（带伤害的控制招一并保留威力）
+  const ctrl = [...all.values()]
+    .filter(m => m.status && m.chance >= 30)
+    .sort((a, b) => (STATUS_RANK[b.status] || 0) - (STATUS_RANK[a.status] || 0) || b.chance - a.chance);
+  const ctrlType = new Set();
+  for (const m of ctrl) {
+    if (picked.length >= 2) break;              // 最多两个控制位
+    if (usedKey.has(m.key) || ctrlType.has(m.type)) continue;   // 同属性只留一个
+    picked.push(m); usedKey.add(m.key); ctrlType.add(m.type);
+  }
+
+  // 2) 伤害招：每个属性保留最强的一招，威力 < 40 的先不用
+  const dmg = [...all.values()].filter(m => m.power > 0 && !usedKey.has(m.key));
+  const byType = new Map();
+  for (const m of dmg.sort((a, b) => b.score - a.score)) {
+    if (!byType.has(m.type)) byType.set(m.type, m);
+  }
+  const strong = [...byType.values()].filter(m => m.power >= 40).sort((a, b) => b.score - a.score);
+  const pickedTypes = new Set(picked.map(m => m.type));
+  for (const m of strong) {
+    if (picked.length >= 6) break;
+    if (usedKey.has(m.key) || pickedTypes.has(m.type)) continue;   // 该属性已有招式就跳过
+    picked.push(m); usedKey.add(m.key); pickedTypes.add(m.type);
+  }
+
+  // 3) 还不够 6 个：用剩下的伤害招补（同属性不再重复）
+  if (picked.length < 6) {
+    const haveType = new Set(picked.map(m => m.type));
+    for (const m of dmg.sort((a, b) => b.score - a.score)) {
+      if (picked.length >= 6) break;
+      if (usedKey.has(m.key) || haveType.has(m.type)) continue;
+      picked.push(m); usedKey.add(m.key); haveType.add(m.type);
+    }
+  }
+  return picked.slice(0, 6).map(m => [m.key, m.type, m.power, m.isSpec, m.status, m.chance]);
 }
 
 const species = {};
@@ -131,6 +177,10 @@ const cfg = {
   HP_BOOST: d.CONFIG.HP_BOOST,
   LEVEL_GAP: d.CONFIG.LEVEL_GAP,
   LEGEND: d.CONFIG.LEGEND_ZONE,
+  DOT_TURNS: 5,
+  PARA_TURNS: 3,
+  FULL_PARA_CHANCE: d.CONFIG.FULL_PARA_CHANCE ?? 0.25,
+  THAW_CHANCE: d.CONFIG.THAW_CHANCE ?? 0.2,
 };
 
 const json = JSON.stringify({ species, chapters, chart, fam, trashPool, trashUnknown, needFights, cfg });

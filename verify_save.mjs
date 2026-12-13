@@ -6,48 +6,18 @@ const LIVE = 'live_save.json'
 const SAVE = JSON.parse(fs.readFileSync(fs.existsSync(LIVE) ? LIVE : 'save.json', 'utf8'));
 const ENR = JSON.parse(fs.readFileSync('story_enriched.json', 'utf8'));
 
-const species = {};
-for (const p of DATA.POKEDEX) {
-  const best = new Map();
-  for (const [, k] of p.learn || []) {
-    const m = DATA.MOVES[k];
-    if (!m || m.cat === 'status' || !m.power) continue;
-    const cur = best.get(m.type);
-    if (!cur || m.power > cur[1]) best.set(m.type, [m.type, m.power, m.cat === 'spec' ? 1 : 0]);
-  }
-  const moves = [...best.values()].sort((x, y) => y[1] - x[1]).slice(0, 6);
-  const s = p.stats;
-  species[p.id] = [p.name, p.types, moves, [s.hp, s.atk, s.def, s.spa, s.spd, s.spe]];
-}
-const chart = {};
-for (const [atk, row] of Object.entries(DATA.TYPE_CHART)) {
-  const o = {};
-  for (const [d, v] of Object.entries(row)) if (v !== 1) o[d] = v;
-  if (Object.keys(o).length) chart[atk] = o;
-}
-const chapters = {};
-for (const c of ENR.chapters) {
-  const g = c.gym;
-  chapters[c.idx] = { n: c.name, r: c.region, ir: c.inRegion, cap: c.cap, cn: null, league: !!c.league,
-    b: g ? [g.leader, g.type] : null, badge: g ? (g.badge || null) : null, t: g ? (g.team || null) : null };
-}
-const famParent = new Map();
-const famFind = x => { let i = x; while (famParent.has(i) && famParent.get(i) !== i) i = famParent.get(i); return i; };
-for (const [from, arr] of Object.entries(DATA.EVOLUTIONS || {})) {
-  for (const e of arr || []) {
-    const p1 = famFind(Number(from)), p2 = famFind(Number(e.to));
-    if (p1 !== p2) famParent.set(Math.max(p1, p2), Math.min(p1, p2));
-  }
-}
-const fam = {};
-for (const p of DATA.POKEDEX) { const r = famFind(p.id); if (r !== p.id) fam[p.id] = r; }
-
+// 数据统一取构建产物（BDATA），避免测试脚本自带一套旧格式
 // 直接读构建产物里的 DATA，保证测试的就是发布的数据
 const BUILT = fs.readFileSync('pokecatch-stage.user.js', 'utf8');
 const BDATA = JSON.parse(BUILT.match(/const DATA = (\{[\s\S]*?\});\r?\n/)[1]);
 const trashPool = BDATA.trashPool || {};
 const trashUnknown = BDATA.trashUnknown || {};
 const cfg = BDATA.cfg || {};
+const species = BDATA.species;
+const chart = BDATA.chart;
+const chapters = BDATA.chapters;
+const fam = BDATA.fam;
+const famParent = null;
 const needFights = BDATA.needFights || {};
 
 const eff = (atk, defs) => defs.reduce((m, t) => m * (chart[atk]?.[t] ?? 1), 1);
@@ -107,6 +77,7 @@ console.log('续航:', rec.survival + ' 场 / 本段需 ' + rec.need + ' 场' + 
 const famOf = id => (fam && fam[id]) || id;
 const fams = picked.map(m => famOf(m.id));
 console.log('推荐队伍家族:', fams.join(','), '| 同家族重复:', fams.length !== new Set(fams).size ? '❌' : '✅ 无');
+
 
 
 

@@ -1,7 +1,7 @@
-﻿// ==UserScript==
+// ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.2.4
+// @version      5.3.1
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -196,7 +196,9 @@
       const fst = foe.sp[3];
       // 我打它：每个属性只取最强招
       let bm = { v: 0, e: 0, t: null };
-      for (const [t, p, isSpec] of sp[2]) {
+      for (const mv of sp[2]) {
+        const t = mv[1], p = mv[2], isSpec = mv[3];
+        if (!p) continue;
         const e = eff(t, foe.sp[1]);
         if (e <= 0) continue;
         const stab = myTypes.includes(t) ? 1.5 : 1;
@@ -367,14 +369,44 @@
     const sp = species[id];
     if (!sp) return null;
     let best = null;
-    for (const [t, power, isSpec] of sp[2]) {
+    for (const mv of sp[2]) {
+      const t = mv[1], power = mv[2], isSpec = mv[3];
+      if (!power) continue;
       const e = eff(t, foeTypes);
       if (e <= 0) continue;
       const stab = sp[1].includes(t) ? 1.5 : 1;
       const v = power * e * stab;
-      if (!best || v > best.v) best = { t, power, isSpec, e, v };
+      if (!best || v > best.v) best = { t, power, isSpec, e, v, status: mv[4], chance: mv[5] };
     }
     return best;
+  }
+
+  // 控制招的期望收益（状态机制来自游戏代码：睡眠 1-3 回合、麻痹 25%/3 回合、中毒灼伤 5 回合每回合 1/8）
+  const STATUS_RANK = { sleep: 6, paralysis: 5, freeze: 4, confusion: 3, tri: 3, poison: 2, burn: 1 };
+  function controlOf(id) {
+    const sp = species[id];
+    if (!sp) return null;
+    let best = null;
+    for (const mv of sp[2]) {
+      const st = mv[4], ch = mv[5] || 0;
+      if (!st || !ch) continue;
+      const v = (STATUS_RANK[st] || 0) * 100 + ch;
+      if (!best || v > best.v) best = { status: st, chance: ch, v };
+    }
+    return best;
+  }
+
+  // 换算成「敌方停手回合数」与「持续伤害占最大血量的比例」
+  function statusEffect(id) {
+    const c = controlOf(id);
+    if (!c) return { skip: 0, dot: 0 };
+    const pr = c.chance / 100;
+    if (c.status === 'sleep') return { skip: 2 * pr, dot: 0 };
+    if (c.status === 'freeze') return { skip: 2 * pr, dot: 0 };
+    if (c.status === 'paralysis') return { skip: 0.75 * pr, dot: 0 };   // 3 回合 × 25%
+    if (c.status === 'confusion') return { skip: 0.5 * pr, dot: 0 };
+    if (c.status === 'poison' || c.status === 'burn') return { skip: 0, dot: 5 * 0.125 * pr }; // 5 回合 × 1/8
+    return { skip: 0, dot: 0 };
   }
 
   function dmgOf(atkId, atkLv, defId, defLv, mult, mulA, mulD) {
@@ -393,21 +425,33 @@
   function simulate(mine, foes, foeHpMult, foeDmg) {
     const A = mine.map(m => {
       const mu = statMult(m);
-      return { id: m.id, lv: m.level, mul: mu,
-        hp: maxHpOf(species[m.id][3][0], m.level, mu, 1) };
+      const mx = maxHpOf(species[m.id][3][0], m.level, mu, 1);
+      return { id: m.id, lv: m.level, mul: mu, hp: mx, max: mx };
     });
     const B = foes.map(f => {
       const sp = species[f.id];
       const hm = (f.hpMult != null) ? f.hpMult : foeHpMult;
-      return { id: f.id, lv: f.lv, mul: 1, hp: Math.max(1, maxHpOf(sp[3][0], f.lv, 1, hm)) };
+      return { id: f.id, lv: f.lv, mul: 1, hp: Math.max(1, maxHpOf(sp[3][0], f.lv, 1, hm)), max: maxHpOf(sp[3][0], f.lv, 1, hm) };
     });
     let i = 0, j = 0, turns = 0;
     while (i < A.length && j < B.length && turns++ < 300) {
       const a = A[i], b = B[j];
       const spA = species[a.id], spB = species[b.id];
+      // 新上场的一对：结算一次控制招（停手回合数 + 持续伤害）
+      if (a.fresh !== false) {
+        const se = statusEffect(a.id), foeSe = statusEffect(b.id);
+        b.skipLeft = (b.skipLeft || 0) + se.skip;
+        a.skipLeft = (a.skipLeft || 0) + foeSe.skip;
+        if (se.dot > 0) b.hp -= Math.min(b.hp - 1, Math.round(b.max * se.dot));
+        if (foeSe.dot > 0) a.hp -= Math.min(a.hp - 1, Math.round(a.max * foeSe.dot));
+        a.fresh = false;
+      }
       const first = statOf(spA[3][5], a.lv) >= statOf(spB[3][5], b.lv);
       const hitA = () => { b.hp -= dmgOf(a.id, a.lv, b.id, b.lv, 1, a.mul, b.mul); };
-      const hitB = () => { a.hp -= dmgOf(b.id, b.lv, a.id, a.lv, foeDmg, b.mul, a.mul); };
+      const hitB = () => {
+        if (b.skipLeft > 0) { b.skipLeft -= 1; return; }    // 被控制，跳过这一回合
+        a.hp -= dmgOf(b.id, b.lv, a.id, a.lv, foeDmg, b.mul, a.mul);
+      };
       if (first) { hitA(); if (b.hp > 0) hitB(); } else { hitB(); if (a.hp > 0) hitA(); }
       if (a.hp <= 0) i++;
       if (b.hp <= 0) j++;
@@ -721,6 +765,16 @@
       row.appendChild(el('span', 'pcs-pick', String(i + 1)));
       row.appendChild(el('span', 'pcs-l', `${sp[0]} ${p.m.level}`));
       row.appendChild(el('span', 'pcs-m', sp[1].map(tcn).join('/')));
+      // 招式：控制招 + 本系最强招
+      const mvAll = sp[2] || [];
+      const ctl = mvAll.filter(m => m[4] && m[5] >= 30)
+        .sort((a, b) => (b[5] || 0) - (a[5] || 0))[0];
+      const dmgBest = mvAll.filter(m => m[2] > 0)
+        .sort((a, b) => (b[2] || 0) - (a[2] || 0))[0];
+      const mvTxt = [];
+      if (ctl) mvTxt.push(tcn(ctl[1]) + '控');      // 控制
+      if (dmgBest) mvTxt.push(dmgBest[2]);
+      if (mvTxt.length) row.appendChild(el('span', 'pcs-m pcs-mv', mvTxt.join('+')));
       row.appendChild(el('span', 'pcs-m pcs-good', good.slice(0, 3).join(' ') || '—'));
       if (bad.length) row.appendChild(el('span', 'pcs-m pcs-bad', '忌' + bad.join('')));
       s3.appendChild(row);
@@ -761,7 +815,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.2.4';
+  const VERSION = '5.3.1';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}

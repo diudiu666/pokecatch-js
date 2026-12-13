@@ -4,48 +4,18 @@ import fs from 'node:fs';
 const DATA = JSON.parse(fs.readFileSync('data.json', 'utf8'));
 const ENR = JSON.parse(fs.readFileSync('story_enriched.json', 'utf8'));
 
-const species = {};
-for (const p of DATA.POKEDEX) {
-  const best = new Map();
-  for (const [, k] of p.learn || []) {
-    const m = DATA.MOVES[k];
-    if (!m || m.cat === 'status' || !m.power) continue;
-    const cur = best.get(m.type);
-    if (!cur || m.power > cur[1]) best.set(m.type, [m.type, m.power, m.cat === 'spec' ? 1 : 0]);
-  }
-  const moves = [...best.values()].sort((x, y) => y[1] - x[1]).slice(0, 6);
-  const s = p.stats;
-  species[p.id] = [p.name, p.types, moves, [s.hp, s.atk, s.def, s.spa, s.spd, s.spe]];
-}
-const chart = {};
-for (const [atk, row] of Object.entries(DATA.TYPE_CHART)) {
-  const o = {};
-  for (const [d, v] of Object.entries(row)) if (v !== 1) o[d] = v;
-  if (Object.keys(o).length) chart[atk] = o;
-}
-const chapters = {};
-for (const c of ENR.chapters) {
-  const g = c.gym;
-  chapters[c.idx] = { n: c.name, r: c.region, ir: c.inRegion, cap: c.cap, cn: null, league: !!c.league,
-    b: g ? [g.leader, g.type] : null, badge: g ? (g.badge || null) : null, t: g ? (g.team || null) : null };
-}
-const famParent = new Map();
-const famFind = x => { let i = x; while (famParent.has(i) && famParent.get(i) !== i) i = famParent.get(i); return i; };
-for (const [from, arr] of Object.entries(DATA.EVOLUTIONS || {})) {
-  for (const e of arr || []) {
-    const p1 = famFind(Number(from)), p2 = famFind(Number(e.to));
-    if (p1 !== p2) famParent.set(Math.max(p1, p2), Math.min(p1, p2));
-  }
-}
-const fam = {};
-for (const p of DATA.POKEDEX) { const r = famFind(p.id); if (r !== p.id) fam[p.id] = r; }
-
+// 数据统一取构建产物（BDATA），避免测试脚本自带一套旧格式
 // 直接读构建产物里的 DATA，保证测试的就是发布的数据
 const BUILT = fs.readFileSync('pokecatch-stage.user.js', 'utf8');
 const BDATA = JSON.parse(BUILT.match(/const DATA = (\{[\s\S]*?\});\r?\n/)[1]);
 const trashPool = BDATA.trashPool || {};
 const trashUnknown = BDATA.trashUnknown || {};
 const cfg = BDATA.cfg || {};
+const species = BDATA.species;
+const chart = BDATA.chart;
+const chapters = BDATA.chapters;
+const fam = BDATA.fam;
+const famParent = null;
 const needFights = BDATA.needFights || {};
 
 const eff = (atk, defs) => defs.reduce((m, t) => m * (chart[atk]?.[t] ?? 1), 1);
@@ -153,3 +123,37 @@ console.log('\n=== 实时沿途目标 回归 ===');
 }
 
 
+
+// ---- 招式选择：控制招必须保留，弱招被淘汰 ----
+console.log('\n=== 招式选择回归 ===');
+{
+  const moves = id => (species[id] ? species[id][2] : []);
+  const hasStatus = (id, st) => moves(id).some(m => m[4] === st);
+  const bestPower = id => Math.max(0, ...moves(id).map(m => m[2] || 0));
+
+  const cases = [
+    ['妙蛙花(3) 带睡眠', hasStatus(3, 'sleep'), true],
+    ['三合一磁怪(82) 带麻痹', hasStatus(82, 'paralysis'), true],
+    ['巨沼怪(260) 带混乱', hasStatus(260, 'confusion'), true],
+    ['耿鬼(94) 有高威力招', bestPower(94) >= 80, true],
+  ];
+  for (const [name, got, want] of cases) {
+    console.log('  ' + name.padEnd(22) + (got === want ? '✅' : '❌') + '  (实际 ' + got + ')');
+  }
+
+  // 同一属性不应出现两招（覆盖优先）
+  let dupTypes = 0;
+  for (const id of [3, 82, 260, 94, 130, 254]) {
+    const types = moves(id).filter(m => m[2] > 0).map(m => m[1]);
+    if (types.length !== new Set(types).size) dupTypes++;
+  }
+  console.log('  同属性重复的精灵数: ' + dupTypes + (dupTypes === 0 ? ' ✅' : ' ❌'));
+
+  // 控制招数量不超过 2
+  let tooMany = 0;
+  for (const id of [3, 82, 260, 94, 130, 254]) {
+    const n = moves(id).filter(m => m[4] && !m[2]).length;
+    if (n > 2) tooMany++;
+  }
+  console.log('  纯控制招超过 2 个的精灵数: ' + tooMany + (tooMany === 0 ? ' ✅' : ' ❌'));
+}
