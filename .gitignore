@@ -1,0 +1,9 @@
+# 个人/运行时数据，不提交
+live_save.json
+live_debug.json
+live_save.log
+save.json
+*.log
+
+# 游戏原始 bundle（4MB，按需下载，见 README）
+app_curl.js

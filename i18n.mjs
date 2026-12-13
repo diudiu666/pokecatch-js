@@ -1,0 +1,20 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+const code = fs.readFileSync('D:/workspaces/pokecatch/zh.js', 'utf8');
+const sandbox = { window: {} };
+vm.createContext(sandbox);
+vm.runInContext(code, sandbox);
+const d = sandbox.window.I18N_DATA['zh-Hans'];
+console.log('keys:', Object.keys(d));
+console.log('pokemon 1:', JSON.stringify(d.pokemon['1']));
+console.log('pokemon count:', Object.keys(d.pokemon).length);
+console.log('moves count:', Object.keys(d.moves).length);
+console.log('items sample:', JSON.stringify(Object.entries(d.items || {}).slice(0, 3)));
+fs.writeFileSync('D:/workspaces/pokecatch/i18n_zh.json', JSON.stringify(d));
+
+const data = JSON.parse(fs.readFileSync('D:/workspaces/pokecatch/data.json', 'utf8'));
+console.log('\nEVOLUTIONS[1]:', JSON.stringify(data.EVOLUTIONS['1']));
+console.log('EVOLUTIONS[133]:', JSON.stringify(data.EVOLUTIONS['133']));
+console.log('EVOLUTIONS[25]:', JSON.stringify(data.EVOLUTIONS['25']));
+console.log('POKEDEX[0] full keys:', Object.keys(data.POKEDEX[0]));
+console.log('legendary count:', data.POKEDEX.filter(p => p.legendary).length, 'mythical:', data.POKEDEX.filter(p => p.mythical).length);

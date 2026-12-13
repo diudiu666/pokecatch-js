@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+const d = JSON.parse(fs.readFileSync('D:/workspaces/pokecatch/data.json', 'utf8'));
+console.log('MOVE sample:', JSON.stringify(d.MOVES['vine-whip']));
+console.log('MOVE keys:', [...new Set(Object.values(d.MOVES).flatMap(o => Object.keys(o)))].join(','));
+console.log('TYPE_CHART.normal:', JSON.stringify(d.TYPE_CHART.normal));
+console.log('ENCOUNTERS celadon:', JSON.stringify(d.ENCOUNTERS['celadon-city-area']));
+const ch = d.STORY.CHAPTERS;
+console.log('chapter with reg:', JSON.stringify({ ...ch[9], steps: undefined }));
+console.log('regs:', [...new Set(ch.map(c => c.reg || 'kanto'))].join(','));
+console.log('league chapters:', ch.filter(c => c.league).length);
+console.log('gym step sample team:', JSON.stringify(ch[0].steps.find(s => s.kind === 'gym')));
+console.log('BOSS/league step:', JSON.stringify(ch.find(c => c.league)?.steps?.[0]).slice(0, 400));

@@ -1,0 +1,61 @@
+# pokecatch
+
+PokeCatch（pokecatch-online.app）换阵助手：从游戏代码里提取规则，用真实伤害公式为每个章节算出最优六人，并在失败后自动换阵。
+
+## 组成
+
+| 文件 | 作用 |
+|---|---|
+| `extract2.mjs` / `lib.mjs` | 从游戏 bundle 提取数据表（POKEDEX / MOVES / STORY / TYPE_CHART / EVOLUTIONS / CONFIG） |
+| `extract_encounters.mjs` | 提取全部地区的遇敌表（370 个区域） |
+| `data.json` | 提取出的游戏数据 |
+| `story_enriched.json` | 章节 + 首领队伍 + 等级上限 |
+| `encounters_full.json` | 各区域遇敌池 |
+| `stage_template.js` | 插件源码模板 |
+| `gen.mjs` | 把数据注入模板，生成 `pokecatch-stage.user.js` |
+| `pokecatch-stage.user.js` | 构建产物（实际注入游戏的脚本） |
+| `audit.mjs` | 102 章静态审计 + 地区锁定 + 进化家族回归 |
+| `test_boss.mjs` | 联盟多连战 / 首领过滤 / 沿途权重 / 实时沿途回归 |
+| `verify_save.mjs` | 用真实存档复跑推荐与胜率 |
+| `release.ps1` | 发布流水线：构建 → 测试 → 静态闸 → 部署 → 实机验证 → 单实例检查 |
+| `save_sync.py` | 本机接收游戏页面推送的存档（`127.0.0.1:8766`） |
+
+## 复现游戏 bundle
+
+```bash
+curl -o app_curl.js https://pokecatch-online.app/bundle/app.221fb9ce33.js
+node extract2.mjs && node extract_encounters.mjs && node gen.mjs
+```
+
+## 构建与测试
+
+```bash
+node gen.mjs                 # 生成 pokecatch-stage.user.js
+node audit.mjs               # 102 章静态审计
+node test_boss.mjs           # 联盟多连战 / 首领 / 沿途权重
+node verify_save.mjs         # 用 live_save.json 或 save.json 验证推荐
+```
+
+## 发布
+
+```powershell
+powershell -ExecutionPolicy Bypass -File release.ps1
+```
+
+流水线会依次执行：同步端点检查 → 构建 → 静态审计 → 联盟/首领/沿途测试 → 开关隔离静态闸 → 部署到扩展目录并校验哈希 → 重启浏览器等待新版本回传存档 → 用真实存档验证推荐 → 单实例 / 无刷新循环检查。任一步失败即中止，不会部署。
+
+## 规则来源
+
+所有判断都对齐游戏代码，不做经验估计：
+
+- 六维：`statsOf = floor((floor(2*base*lv/100)+5) * mult)`
+- 血量：`maxHp = floor(hpStat * min(2.5, 1+1.5*lv/100) * 1.1 * hpMult)`
+- 伤害：`((2L/5+2) * 威力 * 攻/防 / 50 + 2) * STAB * 克制 * 1.06^等级差 * 倍率`
+- 地区解锁：`(adv.unlocked||0) > 该区最后一章 || 持有该章徽章`
+- 首领等级缩放：最大等级 = 章节 `ace`（复刻 `scaleTeam`）
+- 沿途训练家：区域遇敌池，按 `CLASS_TYPES[sprite]` 过滤职业属性
+- 进化家族：同一进化链不能同队（`holdsOne`）
+
+## 存档读取
+
+游戏存档在 Chrome 的 Local Storage（LevelDB）。插件每 20 秒把存档推送到 `127.0.0.1:8766`，由 `save_sync.py` 写成 `live_save.json`；离线时也可用 `read_save3.cjs` 直接解析 LevelDB 日志。

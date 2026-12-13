@@ -1,0 +1,2841 @@
+[
+ {
+  "chapter": 1,
+  "name": "Badge Roche",
+  "place": "Arène d'Argenta",
+  "boss": "Pierre",
+  "badge": "Roche",
+  "type": "rock",
+  "band": [
+   2,
+   15
+  ],
+  "cap": 20,
+  "team": [
+   {
+    "name": "小拳石",
+    "fr": "Racaillou",
+    "lv": 14,
+    "types": [
+     "rock",
+     "ground"
+    ]
+   },
+   {
+    "name": "大岩蛇",
+    "fr": "Onix",
+    "lv": 15,
+    "types": [
+     "rock",
+     "ground"
+    ]
+   }
+  ],
+  "attack": [
+   {
+    "t": "water",
+    "weak": 2,
+    "avg": 4
+   },
+   {
+    "t": "grass",
+    "weak": 2,
+    "avg": 4
+   },
+   {
+    "t": "ice",
+    "weak": 2,
+    "avg": 2
+   },
+   {
+    "t": "fighting",
+    "weak": 2,
+    "avg": 2
+   }
+  ],
+  "top": [
+   {
+    "id": 7,
+    "fam": 7,
+    "name": "杰尼龟",
+    "fr": "Carapuce",
+    "types": [
+     "water"
+    ],
+    "lv": [
+     5,
+     5
+    ],
+    "src": [
+     "Labo du Prof. Chen"
+    ],
+    "atkType": "water",
+    "atkAvg": 4,
+    "weakOn": 2,
+    "taken": 1,
+    "move": "Aquatacle",
+    "bst": 314,
+    "legend": false,
+    "score": 5.12
+   },
+   {
+    "id": 1,
+    "fam": 1,
+    "name": "妙蛙种子",
+    "fr": "Bulbizarre",
+    "types": [
+     "grass",
+     "poison"
+    ],
+    "lv": [
+     5,
+     5
+    ],
+    "src": [
+     "Labo du Prof. Chen"
+    ],
+    "atkType": "grass",
+    "atkAvg": 4,
+    "weakOn": 2,
+    "taken": 1,
+    "move": "Tempête Verte",
+    "bst": 318,
+    "legend": false,
+    "score": 4.14
+   }
+  ]
+ },
+ {
+  "chapter": 2,
+  "name": "Badge Cascade",
+  "place": "Arène d'Azuria",
+  "boss": "Ondine",
+  "badge": "Cascade",
+  "type": "water",
+  "band": [
+   16,
+   23
+  ],
+  "cap": 24,
+  "team": [
+   {
+    "name": "海星星",
+    "fr": "Stari",
+    "lv": 18,
+    "types": [
+     "water"
+    ]
+   },
+   {
+    "name": "可达鸭",
+    "fr": "Psykokwak",
+    "lv": 19,
+    "types": [
+     "water"
+    ]
+   },
+   {
+    "name": "宝石海星",
+    "fr": "Staross",
+    "lv": 21,
+    "types": [
+     "water",
+     "psychic"
+    ]
+   }
+  ],
+  "attack": [
+   {
+    "t": "electric",
+    "weak": 3,
+    "avg": 2
+   },
+   {
+    "t": "grass",
+    "weak": 3,
+    "avg": 2
+   },
+   {
+    "t": "bug",
+    "weak": 1,
+    "avg": 1.3333333333333333
+   },
+   {
+    "t": "ghost",
+    "weak": 1,
+    "avg": 1.3333333333333333
+   }
+  ],
+  "top": [
+   {
+    "id": 43,
+    "fam": 43,
+    "name": "走路草",
+    "fr": "Mystherbe",
+    "types": [
+     "grass",
+     "poison"
+    ],
+    "lv": [
+     12,
+     14
+    ],
+    "src": [
+     "Pont Pépite"
+    ],
+    "atkType": "grass",
+    "atkAvg": 2,
+    "weakOn": 3,
+    "taken": 1,
+    "move": "Tempête Verte",
+    "bst": 320,
+    "legend": false,
+    "score": 3
+   },
+   {
+    "id": 69,
+    "fam": 69,
+    "name": "喇叭芽",
+    "fr": "Chétiflor",
+    "types": [
+     "grass",
+     "poison"
+    ],
+    "lv": [
+     12,
+     14
+    ],
+    "src": [
+     "Pont Pépite"
+    ],
+    "atkType": "grass",
+    "atkAvg": 2,
+    "weakOn": 3,
+    "taken": 1,
+    "move": "Tempête Verte",
+    "bst": 300,
+    "legend": false,
+    "score": 2.9
+   },
+   {
+    "id": 46,
+    "fam": 46,
+    "name": "派拉斯",
+    "fr": "Paras",
+    "types": [
+     "bug",
+     "grass"
+    ],
+    "lv": [
+     8,
+     12
+    ],
+    "src": [
+     "Mont Sélénite"
+    ],
+    "atkType": "grass",
+    "atkAvg": 2,
+    "weakOn": 3,
+    "taken": 0.5,
+    "move": "Giga-Sangsue",
+    "bst": 285,
+    "legend": false,
+    "score": 2.58
+   },
+   {
+    "id": 25,
+    "fam": 172,
+    "name": "皮卡丘",
+    "fr": "Pikachu",
+    "types": [
+     "electric"
+    ],
+    "lv": [
+     3,
+     5
+    ],
+    "src": [
+     "Forêt de Jade"
+    ],
+    "atkType": "electric",
+    "atkAvg": 2,
+    "weakOn": 3,
+    "taken": 1,
+    "move": "Fatal-Foudre",
+    "bst": 320,
+    "legend": false,
+    "score": 1.75
+   },
+   {
+    "id": 1,
+    "fam": 1,
+    "name": "妙蛙种子",
+    "fr": "Bulbizarre",
+    "types": [
+     "grass",
+     "poison"
+    ],
+    "lv": [
+     5,
+     5
+    ],
+    "src": [
+     "Labo du Prof. Chen"
+    ],
+    "atkType": "grass",
+    "atkAvg": 2,
+    "weakOn": 3,
+    "taken": 1,
+    "move": "Tempête Verte",
+    "bst": 318,
+    "legend": false,
+    "score": 0.74
+   }
+  ]
+ },
+ {
+  "chapter": 3,
+  "name": "Badge Foudre",
+  "place": "Arène de Carmin",
+  "boss": "Major Bob",
+  "badge": "Foudre",
+  "type": "electric",
+  "band": [
+   24,
+   29
+  ],
+  "cap": 30,
+  "team": [
+   {
+    "name": "霹雳电球",
+    "fr": "Voltorbe",
+    "lv": 21,
+    "types": [
+     "electric"
+    ]
+   },
+   {
+    "name": "皮卡丘",
+    "fr": "Pikachu",
+    "lv": 18,
+    "types": [
+     "electric"
+    ]
+   },
+   {
+    "name": "三合一磁怪",
+    "fr": "Magnéton",
+    "lv": 22,
+    "types": [
+     "electric",
+     "steel"
+    ]
+   },
+   {
+    "name": "雷丘",
+    "fr": "Raichu",
+    "lv": 24,
+    "types": [
+     "electric"
+    ]
+   }
+  ],
+  "attack": [
+   {
+    "t": "ground",
+    "weak": 4,
+    "avg": 2.5
+   },
+   {
+    "t": "fire",
+    "weak": 1,
+    "avg": 1.25
+   },
+   {
+    "t": "fighting",
+    "weak": 1,
+    "avg": 1.25
+   }
+  ],
+  "top": [
+   {
+    "id": 51,
+    "fam": 50,
+    "name": "三地鼠",
+    "fr": "Triopikeur",
+    "types": [
+     "ground"
+    ],
+    "lv": [
+     29,
+     31
+    ],
+    "src": [
+     "Grotte Taupiqueur"
+    ],
+    "atkType": "ground",
+    "atkAvg": 2.5,
+    "weakOn": 4,
+    "taken": 0,
+    "move": "Séisme",
+    "bst": 425,
+    "legend": false,
+    "score": 8.13
+   },
+   {
+    "id": 27,
+    "fam": 27,
+    "name": "穿山鼠",
+    "fr": "Sabelette",
+    "types": [
+     "ground"
+    ],
+    "lv": [
+     6,
+     15
+    ],
+    "src": [
+     "Route 4",
+     "Route 11"
+    ],
+    "atkType": "ground",
+    "atkAvg": 2.5,
+    "weakOn": 4,
+    "taken": 0,
+    "move": "Séisme",
+    "bst": 300,
+    "legend": false,
+    "score": 3.75
+   },
+   {
+    "id": 74,
+    "fam": 74,
+    "name": "小拳石",
+    "fr": "Racaillou",
+    "types": [
+     "rock",
+     "ground"
+    ],
+    "lv": [
+     7,
+     10
+    ],
+    "src": [
+     "Mont Sélénite"
+    ],
+    "atkType": "ground",
+    "atkAvg": 2.5,
+    "weakOn": 4,
+    "taken": 0,
+    "move": "Séisme",
+    "bst": 300,
+    "legend": false,
+    "score": 2.5
+   },
+   {
+    "id": 56,
+    "fam": 56,
+    "name": "猴怪",
+    "fr": "Férosinge",
+    "types": [
+     "fighting"
+    ],
+    "lv": [
+     10,
+     16
+    ],
+    "src": [
+     "Route 5",
+     "Route 6"
+    ],
+    "atkType": "fighting",
+    "atkAvg": 1.25,
+    "weakOn": 1,
+    "taken": 1,
+    "move": "Close Combat",
+    "bst": 305,
+    "legend": false,
+    "score": 0.03
+   },
+   {
+    "id": 4,
+    "fam": 4,
+    "name": "小火龙",
+    "fr": "Salamèche",
+    "types": [
+     "fire"
+    ],
+    "lv": [
+     5,
+     5
+    ],
+    "src": [
+     "Labo du Prof. Chen"
+    ],
+    "atkType": "fire",
+    "atkAvg": 1.25,
+    "weakOn": 1,
+    "taken": 0.5,
+    "move": "Surchauffe",
+    "bst": 309,
+    "legend": false,
+    "score": -1.46
+   }
+  ]
+ },
+ {
+  "chapter": 4,
+  "name": "Badge Prisme",
+  "place": "Arène de Céladopole",
+  "boss": "Erika",
+  "badge": "Prisme",
+  "type": "grass",
+  "band": [
+   30,
+   37
+  ],
+  "cap": 38,
+  "team": [
+   {
+    "name": "蔓藤怪",
+    "fr": "Saquedeneu",
+    "lv": 24,
+    "types": [
+     "grass"
+    ]
+   },
+   {
+    "name": "派拉斯特",
+    "fr": "Parasect",
+    "lv": 27,
+    "types": [
+     "bug",
+     "grass"
+    ]
+   },
+   {
+    "name": "椰蛋树",
+    "fr": "Noadkoko",
+    "lv": 26,
+    "types": [
+     "grass",
+     "psychic"
+    ]
+   },
+   {
+    "name": "大食花",
+    "fr": "Empiflor",
+    "lv": 29,
+    "types": [
+     "grass",
+     "poison"
+    ]
+   },
+   {
+    "name": "霸王花",
+    "fr": "Rafflesia",
+    "lv": 29,
+    "types": [
+     "grass",
+     "poison"
+    ]
+   }
+  ],
+  "attack": [
+   {
+    "t": "fire",
+    "weak": 5,
+    "avg": 2.4
+   },
+   {
+    "t": "flying",
+    "weak": 5,
+    "avg": 2.4
+   },
+   {
+    "t": "ice",
+    "weak": 5,
+    "avg": 2
+   },
+   {
+    "t": "bug",
+    "weak": 3,
+    "avg": 2
+   }
+  ],
+  "top": [
+   {
+    "id": 58,
+    "fam": 58,
+    "name": "卡蒂狗",
+    "fr": "Caninos",
+    "types": [
+     "fire"
+    ],
+    "lv": [
+     15,
+     20
+    ],
+    "src": [
+     "Route 8",
+     "Route 7"
+    ],
+    "atkType": "fire",
+    "atkAvg": 2.4,
+    "weakOn": 5,
+    "taken": 0.25,
+    "move": "Surchauffe",
+    "bst": 350,
+    "legend": false,
+    "score": 3
+   },
+   {
+    "id": 37,
+    "fam": 37,
+    "name": "六尾",
+    "fr": "Goupix",
+    "types": [
+     "fire"
+    ],
+    "lv": [
+     15,
+     20
+    ],
+    "src": [
+     "Route 8",
+     "Route 7"
+    ],
+    "atkType": "fire",
+    "atkAvg": 2.4,
+    "weakOn": 5,
+    "taken": 0.25,
+    "move": "Surchauffe",
+    "bst": 299,
+    "legend": false,
+    "score": 2.75
+   },
+   {
+    "id": 16,
+    "fam": 16,
+    "name": "波波",
+    "fr": "Roucool",
+    "types": [
+     "normal",
+     "flying"
+    ],
+    "lv": [
+     2,
+     22
+    ],
+    "src": [
+     "Route 1",
+     "Route 2"
+    ],
+    "atkType": "flying",
+    "atkAvg": 2.4,
+    "weakOn": 5,
+    "taken": 0.25,
+    "move": "Piqué",
+    "bst": 251,
+    "legend": false,
+    "score": 2.01
+   },
+   {
+    "id": 41,
+    "fam": 41,
+    "name": "超音蝠",
+    "fr": "Nosferapti",
+    "types": [
+     "poison",
+     "flying"
+    ],
+    "lv": [
+     6,
+     18
+    ],
+    "src": [
+     "Mont Sélénite",
+     "Grotte"
+    ],
+    "atkType": "flying",
+    "atkAvg": 2.4,
+    "weakOn": 5,
+    "taken": 0.06,
+    "move": "Rapace",
+    "bst": 245,
+    "legend": false,
+    "score": 1.07
+   },
+   {
+    "id": 21,
+    "fam": 21,
+    "name": "烈雀",
+    "fr": "Piafabec",
+    "types": [
+     "normal",
+     "flying"
+    ],
+    "lv": [
+     5,
+     17
+    ],
+    "src": [
+     "Route 3",
+     "Route 4"
+    ],
+    "atkType": "flying",
+    "atkAvg": 2.4,
+    "weakOn": 5,
+    "taken": 0.25,
+    "move": "Piqué",
+    "bst": 262,
+    "legend": false,
+    "score": 0.81
+   }
+  ]
+ },
+ {
+  "chapter": 5,
+  "name": "Badge Âme",
+  "place": "Arène de Parmanie",
+  "boss": "Koga",
+  "badge": "Âme",
+  "type": "poison",
+  "band": [
+   38,
+   45
+  ],
+  "cap": 46,
+  "team": [
+   {
+    "name": "瓦斯弹",
+    "fr": "Smogo",
+    "lv": 37,
+    "types": [
+     "poison"
+    ]
+   },
+   {
+    "name": "大嘴蝠",
+    "fr": "Nosferalto",
+    "lv": 38,
+    "types": [
+     "poison",
+     "flying"
+    ]
+   },
+   {
+    "name": "臭臭泥",
+    "fr": "Grotadmorv",
+    "lv": 39,
+    "types": [
+     "poison"
+    ]
+   },
+   {
+    "name": "摩鲁蛾",
+    "fr": "Aéromite",
+    "lv": 38,
+    "types": [
+     "bug",
+     "poison"
+    ]
+   },
+   {
+    "name": "瓦斯弹",
+    "fr": "Smogo",
+    "lv": 37,
+    "types": [
+     "poison"
+    ]
+   },
+   {
+    "name": "双弹瓦斯",
+    "fr": "Smogogo",
+    "lv": 43,
+    "types": [
+     "poison"
+    ]
+   }
+  ],
+  "attack": [
+   {
+    "t": "psychic",
+    "weak": 6,
+    "avg": 2
+   },
+   {
+    "t": "ground",
+    "weak": 4,
+    "avg": 1.5
+   },
+   {
+    "t": "rock",
+    "weak": 2,
+    "avg": 1.3333333333333333
+   },
+   {
+    "t": "fire",
+    "weak": 1,
+    "avg": 1.1666666666666667
+   }
+  ],
+  "top": [
+   {
+    "id": 51,
+    "fam": 50,
+    "name": "三地鼠",
+    "fr": "Triopikeur",
+    "types": [
+     "ground"
+    ],
+    "lv": [
+     29,
+     31
+    ],
+    "src": [
+     "Grotte Taupiqueur"
+    ],
+    "atkType": "ground",
+    "atkAvg": 1.5,
+    "weakOn": 4,
+    "taken": 0.5,
+    "move": "Séisme",
+    "bst": 425,
+    "legend": false,
+    "score": 1.92
+   },
+   {
+    "id": 111,
+    "fam": 111,
+    "name": "独角犀牛",
+    "fr": "Rhinocorne",
+    "types": [
+     "ground",
+     "rock"
+    ],
+    "lv": [
+     25,
+     26
+    ],
+    "src": [
+     "Parc Safari"
+    ],
+    "atkType": "ground",
+    "atkAvg": 1.5,
+    "weakOn": 4,
+    "taken": 0.13,
+    "move": "Séisme",
+    "bst": 345,
+    "legend": false,
+    "score": 0.46
+   },
+   {
+    "id": 104,
+    "fam": 104,
+    "name": "卡拉卡拉",
+    "fr": "Osselait",
+    "types": [
+     "ground"
+    ],
+    "lv": [
+     20,
+     24
+    ],
+    "src": [
+     "Tour Pokémon"
+    ],
+    "atkType": "ground",
+    "atkAvg": 1.5,
+    "weakOn": 4,
+    "taken": 0.5,
+    "move": "Tunnel",
+    "bst": 320,
+    "legend": false,
+    "score": -0.35
+   },
+   {
+    "id": 95,
+    "fam": 95,
+    "name": "大岩蛇",
+    "fr": "Onix",
+    "types": [
+     "rock",
+     "ground"
+    ],
+    "lv": [
+     13,
+     17
+    ],
+    "src": [
+     "Grotte"
+    ],
+    "atkType": "ground",
+    "atkAvg": 1.5,
+    "weakOn": 4,
+    "taken": 0.13,
+    "move": "Séisme",
+    "bst": 385,
+    "legend": false,
+    "score": -1.59
+   },
+   {
+    "id": 27,
+    "fam": 27,
+    "name": "穿山鼠",
+    "fr": "Sabelette",
+    "types": [
+     "ground"
+    ],
+    "lv": [
+     6,
+     19
+    ],
+    "src": [
+     "Route 4",
+     "Route 11"
+    ],
+    "atkType": "ground",
+    "atkAvg": 1.5,
+    "weakOn": 4,
+    "taken": 0.5,
+    "move": "Séisme",
+    "bst": 300,
+    "legend": false,
+    "score": -1.7
+   }
+  ]
+ },
+ {
+  "chapter": 6,
+  "name": "Badge Marais",
+  "place": "Arène de Safrania",
+  "boss": "Morgane",
+  "badge": "Marais",
+  "type": "psychic",
+  "band": [
+   46,
+   53
+  ],
+  "cap": 54,
+  "team": [
+   {
+    "name": "勇基拉",
+    "fr": "Kadabra",
+    "lv": 38,
+    "types": [
+     "psychic"
+    ]
+   },
+   {
+    "name": "魔墙人偶",
+    "fr": "M. Mime",
+    "lv": 37,
+    "types": [
+     "psychic",
+     "fairy"
+    ]
+   },
+   {
+    "name": "引梦貘人",
+    "fr": "Hypnomade",
+    "lv": 38,
+    "types": [
+     "psychic"
+    ]
+   },
+   {
+    "name": "宝石海星",
+    "fr": "Staross",
+    "lv": 38,
+    "types": [
+     "water",
+     "psychic"
+    ]
+   },
+   {
+    "name": "摩鲁蛾",
+    "fr": "Aéromite",
+    "lv": 38,
+    "types": [
+     "bug",
+     "poison"
+    ]
+   },
+   {
+    "name": "胡地",
+    "fr": "Alakazam",
+    "lv": 43,
+    "types": [
+     "psychic"
+    ]
+   }
+  ],
+  "attack": [
+   {
+    "t": "ghost",
+    "weak": 5,
+    "avg": 1.8333333333333333
+   },
+   {
+    "t": "dark",
+    "weak": 4,
+    "avg": 1.6666666666666667
+   },
+   {
+    "t": "bug",
+    "weak": 4,
+    "avg": 1.5833333333333333
+   },
+   {
+    "t": "electric",
+    "weak": 1,
+    "avg": 1.1666666666666667
+   }
+  ],
+  "top": [
+   {
+    "id": 93,
+    "fam": 92,
+    "name": "鬼斯通",
+    "fr": "Spectrum",
+    "types": [
+     "ghost",
+     "poison"
+    ],
+    "lv": [
+     25,
+     30
+    ],
+    "src": [
+     "Tour Pokémon"
+    ],
+    "atkType": "ghost",
+    "atkAvg": 1.83,
+    "weakOn": 5,
+    "taken": 0.06,
+    "move": "Ball’Ombre",
+    "bst": 405,
+    "legend": false,
+    "score": 1.19
+   },
+   {
+    "id": 49,
+    "fam": 48,
+    "name": "摩鲁蛾",
+    "fr": "Aéromite",
+    "types": [
+     "bug",
+     "poison"
+    ],
+    "lv": [
+     31,
+     32
+    ],
+    "src": [
+     "Parc Safari"
+    ],
+    "atkType": "bug",
+    "atkAvg": 1.58,
+    "weakOn": 4,
+    "taken": 0.25,
+    "move": "Bourdon",
+    "bst": 450,
+    "legend": false,
+    "score": -0.47
+   },
+   {
+    "id": 123,
+    "fam": 123,
+    "name": "飞天螳螂",
+    "fr": "Insécateur",
+    "types": [
+     "bug",
+     "flying"
+    ],
+    "lv": [
+     23,
+     28
+    ],
+    "src": [
+     "Parc Safari"
+    ],
+    "atkType": "bug",
+    "atkAvg": 1.58,
+    "weakOn": 4,
+    "taken": 0.5,
+    "move": "Furie-Bond",
+    "bst": 500,
+    "legend": false,
+    "score": -1.35
+   },
+   {
+    "id": 127,
+    "fam": 127,
+    "name": "凯罗斯",
+    "fr": "Scarabrute",
+    "types": [
+     "bug"
+    ],
+    "lv": [
+     23,
+     28
+    ],
+    "src": [
+     "Parc Safari"
+    ],
+    "atkType": "bug",
+    "atkAvg": 1.58,
+    "weakOn": 4,
+    "taken": 1,
+    "move": "Plaie Croix",
+    "bst": 500,
+    "legend": false,
+    "score": -1.6
+   },
+   {
+    "id": 47,
+    "fam": 46,
+    "name": "派拉斯特",
+    "fr": "Parasect",
+    "types": [
+     "bug",
+     "grass"
+    ],
+    "lv": [
+     25,
+     30
+    ],
+    "src": [
+     "Parc Safari"
+    ],
+    "atkType": "bug",
+    "atkAvg": 1.58,
+    "weakOn": 4,
+    "taken": 2,
+    "move": "Plaie Croix",
+    "bst": 405,
+    "legend": false,
+    "score": -2.08
+   }
+  ]
+ },
+ {
+  "chapter": 7,
+  "name": "Badge Volcan",
+  "place": "Arène de Cramois'Île",
+  "boss": "Auguste",
+  "badge": "Volcan",
+  "type": "fire",
+  "band": [
+   54,
+   61
+  ],
+  "cap": 62,
+  "team": [
+   {
+    "name": "卡蒂狗",
+    "fr": "Caninos",
+    "lv": 42,
+    "types": [
+     "fire"
+    ]
+   },
+   {
+    "name": "小火马",
+    "fr": "Ponyta",
+    "lv": 40,
+    "types": [
+     "fire"
+    ]
+   },
+   {
+    "name": "鸭嘴火兽",
+    "fr": "Magmar",
+    "lv": 43,
+    "types": [
+     "fire"
+    ]
+   },
+   {
+    "name": "九尾",
+    "fr": "Feunard",
+    "lv": 42,
+    "types": [
+     "fire"
+    ]
+   },
+   {
+    "name": "烈焰马",
+    "fr": "Galopa",
+    "lv": 42,
+    "types": [
+     "fire"
+    ]
+   },
+   {
+    "name": "风速狗",
+    "fr": "Arcanin",
+    "lv": 47,
+    "types": [
+     "fire"
+    ]
+   }
+  ],
+  "attack": [
+   {
+    "t": "water",
+    "weak": 6,
+    "avg": 2
+   },
+   {
+    "t": "ground",
+    "weak": 6,
+    "avg": 2
+   },
+   {
+    "t": "rock",
+    "weak": 6,
+    "avg": 2
+   }
+  ],
+  "top": [
+   {
+    "id": 55,
+    "fam": 54,
+    "name": "哥达鸭",
+    "fr": "Akwakwak",
+    "types": [
+     "water"
+    ],
+    "lv": [
+     37,
+     39
+    ],
+    "src": [
+     "Îles Écume"
+    ],
+    "atkType": "water",
+    "atkAvg": 2,
+    "weakOn": 6,
+    "taken": 0.5,
+    "move": "Hydrocanon",
+    "bst": 500,
+    "legend": false,
+    "score": 1.9
+   },
+   {
+    "id": 80,
+    "fam": 79,
+    "name": "呆壳兽",
+    "fr": "Flagadoss",
+    "types": [
+     "water",
+     "psychic"
+    ],
+    "lv": [
+     37,
+     39
+    ],
+    "src": [
+     "Îles Écume"
+    ],
+    "atkType": "water",
+    "atkAvg": 2,
+    "weakOn": 6,
+    "taken": 0.5,
+    "move": "Hydrocanon",
+    "bst": 490,
+    "legend": false,
+    "score": 1.85
+   },
+   {
+    "id": 99,
+    "fam": 98,
+    "name": "巨钳蟹",
+    "fr": "Krabboss",
+    "types": [
+     "water"
+    ],
+    "lv": [
+     37,
+     39
+    ],
+    "src": [
+     "Îles Écume"
+    ],
+    "atkType": "water",
+    "atkAvg": 2,
+    "weakOn": 6,
+    "taken": 0.5,
+    "move": "Pince-Masse",
+    "bst": 475,
+    "legend": false,
+    "score": 1.78
+   },
+   {
+    "id": 117,
+    "fam": 116,
+    "name": "海刺龙",
+    "fr": "Hypocéan",
+    "types": [
+     "water"
+    ],
+    "lv": [
+     37,
+     39
+    ],
+    "src": [
+     "Îles Écume"
+    ],
+    "atkType": "water",
+    "atkAvg": 2,
+    "weakOn": 6,
+    "taken": 0.5,
+    "move": "Hydrocanon",
+    "bst": 440,
+    "legend": false,
+    "score": 1.6
+   },
+   {
+    "id": 72,
+    "fam": 72,
+    "name": "玛瑙水母",
+    "fr": "Tentacool",
+    "types": [
+     "water",
+     "poison"
+    ],
+    "lv": [
+     5,
+     40
+    ],
+    "src": [
+     "Route 12-13",
+     "Piste Cyclable"
+    ],
+    "atkType": "water",
+    "atkAvg": 2,
+    "weakOn": 6,
+    "taken": 0.5,
+    "move": "Hydrocanon",
+    "bst": 335,
+    "legend": false,
+    "score": 1.33
+   }
+  ]
+ },
+ {
+  "chapter": 8,
+  "name": "Badge Terre",
+  "place": "Arène de Jadielle",
+  "boss": "Giovanni",
+  "badge": "Terre",
+  "type": "ground",
+  "band": [
+   62,
+   69
+  ],
+  "cap": 70,
+  "team": [
+   {
+    "name": "独角犀牛",
+    "fr": "Rhinocorne",
+    "lv": 45,
+    "types": [
+     "ground",
+     "rock"
+    ]
+   },
+   {
+    "name": "三地鼠",
+    "fr": "Triopikeur",
+    "lv": 42,
+    "types": [
+     "ground"
+    ]
+   },
+   {
+    "name": "猫老大",
+    "fr": "Persian",
+    "lv": 44,
+    "types": [
+     "normal"
+    ]
+   },
+   {
+    "name": "尼多后",
+    "fr": "Nidoqueen",
+    "lv": 44,
+    "types": [
+     "poison",
+     "ground"
+    ]
+   },
+   {
+    "name": "尼多王",
+    "fr": "Nidoking",
+    "lv": 45,
+    "types": [
+     "poison",
+     "ground"
+    ]
+   },
+   {
+    "name": "钻角犀兽",
+    "fr": "Rhinoféros",
+    "lv": 50,
+    "types": [
+     "ground",
+     "rock"
+    ]
+   }
+  ],
+  "attack": [
+   {
+    "t": "water",
+    "weak": 5,
+    "avg": 2.5
+   },
+   {
+    "t": "ice",
+    "weak": 5,
+    "avg": 1.8333333333333333
+   },
+   {
+    "t": "ground",
+    "weak": 4,
+    "avg": 1.6666666666666667
+   },
+   {
+    "t": "grass",
+    "weak": 3,
+    "avg": 2.1666666666666665
+   }
+  ],
+  "top": [
+   {
+    "id": 144,
+    "fam": 144,
+    "name": "急冻鸟",
+    "fr": "Artikodin",
+    "types": [
+     "ice",
+     "flying"
+    ],
+    "lv": [
+     50,
+     50
+    ],
+    "src": [
+     "Îles Écume"
+    ],
+    "atkType": "ice",
+    "atkAvg": 1.83,
+    "weakOn": 5,
+    "taken": 0,
+    "move": "Blizzard",
+    "bst": 580,
+    "legend": true,
+    "score": 0.9
+   },
+   {
+    "id": 55,
+    "fam": 54,
+    "name": "哥达鸭",
+    "fr": "Akwakwak",
+    "types": [
+     "water"
+    ],
+    "lv": [
+     37,
+     39
+    ],
+    "src": [
+     "Îles Écume"
+    ],
+    "atkType": "water",
+    "atkAvg": 2.5,
+    "weakOn": 5,
+    "taken": 1,
+    "move": "Hydrocanon",
+    "bst": 500,
+    "legend": false,
+    "score": 0.25
+   },
+   {
+    "id": 80,
+    "fam": 79,
+    "name": "呆壳兽",
+    "fr": "Flagadoss",
+    "types": [
+     "water",
+     "psychic"
+    ],
+    "lv": [
+     37,
+     39
+    ],
+    "src": [
+     "Îles Écume"
+    ],
+    "atkType": "water",
+    "atkAvg": 2.5,
+    "weakOn": 5,
+    "taken": 1,
+    "move": "Hydrocanon",
+    "bst": 490,
+    "legend": false,
+    "score": 0.2
+   },
+   {
+    "id": 99,
+    "fam": 98,
+    "name": "巨钳蟹",
+    "fr": "Krabboss",
+    "types": [
+     "water"
+    ],
+    "lv": [
+     37,
+     39
+    ],
+    "src": [
+     "Îles Écume"
+    ],
+    "atkType": "water",
+    "atkAvg": 2.5,
+    "weakOn": 5,
+    "taken": 1,
+    "move": "Pince-Masse",
+    "bst": 475,
+    "legend": false,
+    "score": 0.13
+   },
+   {
+    "id": 117,
+    "fam": 116,
+    "name": "海刺龙",
+    "fr": "Hypocéan",
+    "types": [
+     "water"
+    ],
+    "lv": [
+     37,
+     39
+    ],
+    "src": [
+     "Îles Écume"
+    ],
+    "atkType": "water",
+    "atkAvg": 2.5,
+    "weakOn": 5,
+    "taken": 1,
+    "move": "Hydrocanon",
+    "bst": 440,
+    "legend": false,
+    "score": -0.05
+   }
+  ]
+ },
+ {
+  "chapter": 9,
+  "name": "Route Victoire",
+  "place": "Route Victoire",
+  "boss": "Blue",
+  "badge": null,
+  "type": "normal",
+  "band": [
+   70,
+   74
+  ],
+  "cap": 75,
+  "team": [
+   {
+    "name": "大比鸟",
+    "fr": "Roucarnage",
+    "lv": 47,
+    "types": [
+     "normal",
+     "flying"
+    ]
+   },
+   {
+    "name": "胡地",
+    "fr": "Alakazam",
+    "lv": 47,
+    "types": [
+     "psychic"
+    ]
+   },
+   {
+    "name": "钻角犀兽",
+    "fr": "Rhinoféros",
+    "lv": 45,
+    "types": [
+     "ground",
+     "rock"
+    ]
+   },
+   {
+    "name": "椰蛋树",
+    "fr": "Noadkoko",
+    "lv": 45,
+    "types": [
+     "grass",
+     "psychic"
+    ]
+   },
+   {
+    "name": "风速狗",
+    "fr": "Arcanin",
+    "lv": 45,
+    "types": [
+     "fire"
+    ]
+   },
+   {
+    "name": "水箭龟",
+    "fr": "Tortank",
+    "lv": 53,
+    "types": [
+     "water"
+    ]
+   }
+  ],
+  "attack": [
+   {
+    "t": "ice",
+    "weak": 3,
+    "avg": 1.3333333333333333
+   },
+   {
+    "t": "water",
+    "weak": 2,
+    "avg": 1.5
+   },
+   {
+    "t": "bug",
+    "weak": 2,
+    "avg": 1.5
+   },
+   {
+    "t": "grass",
+    "weak": 2,
+    "avg": 1.4166666666666667
+   }
+  ],
+  "top": [
+   {
+    "id": 144,
+    "fam": 144,
+    "name": "急冻鸟",
+    "fr": "Artikodin",
+    "types": [
+     "ice",
+     "flying"
+    ],
+    "lv": [
+     50,
+     50
+    ],
+    "src": [
+     "Îles Écume"
+    ],
+    "atkType": "ice",
+    "atkAvg": 1.33,
+    "weakOn": 3,
+    "taken": 0,
+    "move": "Blizzard",
+    "bst": 580,
+    "legend": true,
+    "score": 0.05
+   },
+   {
+    "id": 80,
+    "fam": 79,
+    "name": "呆壳兽",
+    "fr": "Flagadoss",
+    "types": [
+     "water",
+     "psychic"
+    ],
+    "lv": [
+     23,
+     39
+    ],
+    "src": [
+     "Îles Écume",
+     "Route 23"
+    ],
+    "atkType": "water",
+    "atkAvg": 1.5,
+    "weakOn": 2,
+    "taken": 0.25,
+    "move": "Hydrocanon",
+    "bst": 490,
+    "legend": false,
+    "score": -2.88
+   },
+   {
+    "id": 55,
+    "fam": 54,
+    "name": "哥达鸭",
+    "fr": "Akwakwak",
+    "types": [
+     "water"
+    ],
+    "lv": [
+     37,
+     39
+    ],
+    "src": [
+     "Îles Écume"
+    ],
+    "atkType": "water",
+    "atkAvg": 1.5,
+    "weakOn": 2,
+    "taken": 0.5,
+    "move": "Hydrocanon",
+    "bst": 500,
+    "legend": false,
+    "score": -2.95
+   },
+   {
+    "id": 99,
+    "fam": 98,
+    "name": "巨钳蟹",
+    "fr": "Krabboss",
+    "types": [
+     "water"
+    ],
+    "lv": [
+     23,
+     39
+    ],
+    "src": [
+     "Îles Écume",
+     "Route 23"
+    ],
+    "atkType": "water",
+    "atkAvg": 1.5,
+    "weakOn": 2,
+    "taken": 0.5,
+    "move": "Pince-Masse",
+    "bst": 475,
+    "legend": false,
+    "score": -3.08
+   },
+   {
+    "id": 117,
+    "fam": 116,
+    "name": "海刺龙",
+    "fr": "Hypocéan",
+    "types": [
+     "water"
+    ],
+    "lv": [
+     23,
+     39
+    ],
+    "src": [
+     "Îles Écume",
+     "Route 23"
+    ],
+    "atkType": "water",
+    "atkAvg": 1.5,
+    "weakOn": 2,
+    "taken": 0.5,
+    "move": "Hydrocanon",
+    "bst": 440,
+    "legend": false,
+    "score": -3.25
+   }
+  ]
+ },
+ {
+  "chapter": 10,
+  "name": "Conseil 4 : Olga",
+  "place": "Salle 4",
+  "boss": "Olga",
+  "badge": null,
+  "type": "ice",
+  "band": [
+   75,
+   79
+  ],
+  "cap": 83,
+  "team": [
+   {
+    "name": "白海狮",
+    "fr": "Lamantine",
+    "lv": 54,
+    "types": [
+     "water",
+     "ice"
+    ]
+   },
+   {
+    "name": "刺甲贝",
+    "fr": "Crustabri",
+    "lv": 53,
+    "types": [
+     "water",
+     "ice"
+    ]
+   },
+   {
+    "name": "毒刺水母",
+    "fr": "Tentacruel",
+    "lv": 55,
+    "types": [
+     "water",
+     "poison"
+    ]
+   },
+   {
+    "name": "呆壳兽",
+    "fr": "Flagadoss",
+    "lv": 54,
+    "types": [
+     "water",
+     "psychic"
+    ]
+   },
+   {
+    "name": "迷唇姐",
+    "fr": "Lippoutou",
+    "lv": 56,
+    "types": [
+     "ice",
+     "psychic"
+    ]
+   },
+   {
+    "name": "拉普拉斯",
+    "fr": "Lokhlass",
+    "lv": 56,
+    "types": [
+     "water",
+     "ice"
+    ]
+   }
+  ],
+  "attack": [
+   {
+    "t": "electric",
+    "weak": 5,
+    "avg": 1.8333333333333333
+   },
+   {
+    "t": "grass",
+    "weak": 4,
+    "avg": 1.6666666666666667
+   },
+   {
+    "t": "rock",
+    "weak": 4,
+    "avg": 1.6666666666666667
+   },
+   {
+    "t": "fighting",
+    "weak": 3,
+    "avg": 1.3333333333333333
+   }
+  ],
+  "top": [
+   {
+    "id": 145,
+    "fam": 145,
+    "name": "闪电鸟",
+    "fr": "Électhor",
+    "types": [
+     "electric",
+     "flying"
+    ],
+    "lv": [
+     50,
+     50
+    ],
+    "src": [
+     "Centrale"
+    ],
+    "atkType": "electric",
+    "atkAvg": 1.83,
+    "weakOn": 5,
+    "taken": 2,
+    "move": "Élecanon",
+    "bst": 580,
+    "legend": true,
+    "score": -2.35
+   },
+   {
+    "id": 101,
+    "fam": 100,
+    "name": "顽皮雷弹",
+    "fr": "Électrode",
+    "types": [
+     "electric"
+    ],
+    "lv": [
+     43,
+     43
+    ],
+    "src": [
+     "Centrale"
+    ],
+    "atkType": "electric",
+    "atkAvg": 1.83,
+    "weakOn": 5,
+    "taken": 1,
+    "move": "Coup d’Jus",
+    "bst": 490,
+    "legend": false,
+    "score": -2.85
+   },
+   {
+    "id": 82,
+    "fam": 81,
+    "name": "三合一磁怪",
+    "fr": "Magnéton",
+    "types": [
+     "electric",
+     "steel"
+    ],
+    "lv": [
+     32,
+     35
+    ],
+    "src": [
+     "Centrale"
+    ],
+    "atkType": "electric",
+    "atkAvg": 1.83,
+    "weakOn": 5,
+    "taken": 0,
+    "move": "Élecanon",
+    "bst": 465,
+    "legend": false,
+    "score": -4.48
+   },
+   {
+    "id": 125,
+    "fam": 239,
+    "name": "电击兽",
+    "fr": "Élektek",
+    "types": [
+     "electric"
+    ],
+    "lv": [
+     33,
+     36
+    ],
+    "src": [
+     "Centrale"
+    ],
+    "atkType": "electric",
+    "atkAvg": 1.83,
+    "weakOn": 5,
+    "taken": 1,
+    "move": "Fatal-Foudre",
+    "bst": 490,
+    "legend": false,
+    "score": -4.6
+   },
+   {
+    "id": 26,
+    "fam": 172,
+    "name": "雷丘",
+    "fr": "Raichu",
+    "types": [
+     "electric"
+    ],
+    "lv": [
+     33,
+     36
+    ],
+    "src": [
+     "Centrale"
+    ],
+    "atkType": "electric",
+    "atkAvg": 1.83,
+    "weakOn": 5,
+    "taken": 1,
+    "move": "Tonnerre",
+    "bst": 485,
+    "legend": false,
+    "score": -4.63
+   }
+  ]
+ },
+ {
+  "chapter": 11,
+  "name": "Conseil 4 : Aldo",
+  "place": "Salle 4",
+  "boss": "Aldo",
+  "badge": null,
+  "type": "fighting",
+  "band": [
+   80,
+   84
+  ],
+  "cap": 88,
+  "team": [
+   {
+    "name": "大岩蛇",
+    "fr": "Onix",
+    "lv": 53,
+    "types": [
+     "rock",
+     "ground"
+    ]
+   },
+   {
+    "name": "快拳郎",
+    "fr": "Tygnon",
+    "lv": 55,
+    "types": [
+     "fighting"
+    ]
+   },
+   {
+    "name": "火暴猴",
+    "fr": "Colossinge",
+    "lv": 56,
+    "types": [
+     "fighting"
+    ]
+   },
+   {
+    "name": "飞腿郎",
+    "fr": "Kicklee",
+    "lv": 55,
+    "types": [
+     "fighting"
+    ]
+   },
+   {
+    "name": "大岩蛇",
+    "fr": "Onix",
+    "lv": 56,
+    "types": [
+     "rock",
+     "ground"
+    ]
+   },
+   {
+    "name": "怪力",
+    "fr": "Mackogneur",
+    "lv": 58,
+    "types": [
+     "fighting"
+    ]
+   }
+  ],
+  "attack": [
+   {
+    "t": "psychic",
+    "weak": 4,
+    "avg": 1.6666666666666667
+   },
+   {
+    "t": "fairy",
+    "weak": 4,
+    "avg": 1.6666666666666667
+   },
+   {
+    "t": "flying",
+    "weak": 4,
+    "avg": 1.5
+   },
+   {
+    "t": "water",
+    "weak": 2,
+    "avg": 2
+   }
+  ],
+  "top": [
+   {
+    "id": 145,
+    "fam": 145,
+    "name": "闪电鸟",
+    "fr": "Électhor",
+    "types": [
+     "electric",
+     "flying"
+    ],
+    "lv": [
+     50,
+     50
+    ],
+    "src": [
+     "Centrale"
+    ],
+    "atkType": "flying",
+    "atkAvg": 1.5,
+    "weakOn": 4,
+    "taken": 0,
+    "move": "Piqué",
+    "bst": 580,
+    "legend": true,
+    "score": -5
+   },
+   {
+    "id": 144,
+    "fam": 144,
+    "name": "急冻鸟",
+    "fr": "Artikodin",
+    "types": [
+     "ice",
+     "flying"
+    ],
+    "lv": [
+     50,
+     50
+    ],
+    "src": [
+     "Îles Écume",
+     "Salle"
+    ],
+    "atkType": "flying",
+    "atkAvg": 1.5,
+    "weakOn": 4,
+    "taken": 0,
+    "move": "Piqué",
+    "bst": 580,
+    "legend": true,
+    "score": -5
+   },
+   {
+    "id": 146,
+    "fam": 146,
+    "name": "火焰鸟",
+    "fr": "Sulfura",
+    "types": [
+     "fire",
+     "flying"
+    ],
+    "lv": [
+     50,
+     50
+    ],
+    "src": [
+     "Route Victoire",
+     "Salle"
+    ],
+    "atkType": "flying",
+    "atkAvg": 1.5,
+    "weakOn": 4,
+    "taken": 0,
+    "move": "Piqué",
+    "bst": 580,
+    "legend": true,
+    "score": -5
+   },
+   {
+    "id": 80,
+    "fam": 79,
+    "name": "呆壳兽",
+    "fr": "Flagadoss",
+    "types": [
+     "water",
+     "psychic"
+    ],
+    "lv": [
+     23,
+     39
+    ],
+    "src": [
+     "Îles Écume",
+     "Route 23"
+    ],
+    "atkType": "psychic",
+    "atkAvg": 1.67,
+    "weakOn": 4,
+    "taken": 0.5,
+    "move": "Prescience",
+    "bst": 490,
+    "legend": false,
+    "score": -5.05
+   },
+   {
+    "id": 22,
+    "fam": 21,
+    "name": "大嘴雀",
+    "fr": "Rapasdepic",
+    "types": [
+     "normal",
+     "flying"
+    ],
+    "lv": [
+     25,
+     43
+    ],
+    "src": [
+     "Piste Cyclable",
+     "Route 23"
+    ],
+    "atkType": "flying",
+    "atkAvg": 1.5,
+    "weakOn": 4,
+    "taken": 0,
+    "move": "Bec Vrille",
+    "bst": 442,
+    "legend": false,
+    "score": -6.24
+   }
+  ]
+ },
+ {
+  "chapter": 12,
+  "name": "Conseil 4 : Agatha",
+  "place": "Salle 4",
+  "boss": "Agatha",
+  "badge": null,
+  "type": "ghost",
+  "band": [
+   85,
+   89
+  ],
+  "cap": 93,
+  "team": [
+   {
+    "name": "耿鬼",
+    "fr": "Ectoplasma",
+    "lv": 56,
+    "types": [
+     "ghost",
+     "poison"
+    ]
+   },
+   {
+    "name": "大嘴蝠",
+    "fr": "Nosferalto",
+    "lv": 56,
+    "types": [
+     "poison",
+     "flying"
+    ]
+   },
+   {
+    "name": "双弹瓦斯",
+    "fr": "Smogogo",
+    "lv": 56,
+    "types": [
+     "poison"
+    ]
+   },
+   {
+    "name": "鬼斯通",
+    "fr": "Spectrum",
+    "lv": 55,
+    "types": [
+     "ghost",
+     "poison"
+    ]
+   },
+   {
+    "name": "阿柏怪",
+    "fr": "Arbok",
+    "lv": 58,
+    "types": [
+     "poison"
+    ]
+   },
+   {
+    "name": "耿鬼",
+    "fr": "Ectoplasma",
+    "lv": 60,
+    "types": [
+     "ghost",
+     "poison"
+    ]
+   }
+  ],
+  "attack": [
+   {
+    "t": "psychic",
+    "weak": 6,
+    "avg": 2
+   },
+   {
+    "t": "ground",
+    "weak": 5,
+    "avg": 1.6666666666666667
+   },
+   {
+    "t": "ghost",
+    "weak": 3,
+    "avg": 1.5
+   },
+   {
+    "t": "dark",
+    "weak": 3,
+    "avg": 1.5
+   }
+  ],
+  "top": [
+   {
+    "id": 95,
+    "fam": 95,
+    "name": "大岩蛇",
+    "fr": "Onix",
+    "types": [
+     "rock",
+     "ground"
+    ],
+    "lv": [
+     13,
+     45
+    ],
+    "src": [
+     "Grotte",
+     "Route Victoire"
+    ],
+    "atkType": "ground",
+    "atkAvg": 1.67,
+    "weakOn": 5,
+    "taken": 0.13,
+    "move": "Séisme",
+    "bst": 385,
+    "legend": false,
+    "score": -6.14
+   },
+   {
+    "id": 75,
+    "fam": 74,
+    "name": "隆隆石",
+    "fr": "Gravalanch",
+    "types": [
+     "rock",
+     "ground"
+    ],
+    "lv": [
+     41,
+     43
+    ],
+    "src": [
+     "Route Victoire",
+     "Salle"
+    ],
+    "atkType": "ground",
+    "atkAvg": 1.67,
+    "weakOn": 5,
+    "taken": 0.13,
+    "move": "Séisme",
+    "bst": 390,
+    "legend": false,
+    "score": -6.61
+   },
+   {
+    "id": 105,
+    "fam": 104,
+    "name": "嘎啦嘎啦",
+    "fr": "Ossatueur",
+    "types": [
+     "ground"
+    ],
+    "lv": [
+     40,
+     43
+    ],
+    "src": [
+     "Route Victoire",
+     "Salle"
+    ],
+    "atkType": "ground",
+    "atkAvg": 1.67,
+    "weakOn": 5,
+    "taken": 0.5,
+    "move": "Trépignement",
+    "bst": 425,
+    "legend": false,
+    "score": -6.63
+   },
+   {
+    "id": 80,
+    "fam": 79,
+    "name": "呆壳兽",
+    "fr": "Flagadoss",
+    "types": [
+     "water",
+     "psychic"
+    ],
+    "lv": [
+     23,
+     39
+    ],
+    "src": [
+     "Îles Écume",
+     "Route 23"
+    ],
+    "atkType": "psychic",
+    "atkAvg": 2,
+    "weakOn": 6,
+    "taken": 2,
+    "move": "Prescience",
+    "bst": 490,
+    "legend": false,
+    "score": -6.65
+   },
+   {
+    "id": 28,
+    "fam": 27,
+    "name": "穿山王",
+    "fr": "Sablaireau",
+    "types": [
+     "ground"
+    ],
+    "lv": [
+     41,
+     41
+    ],
+    "src": [
+     "Route 23"
+    ],
+    "atkType": "ground",
+    "atkAvg": 1.67,
+    "weakOn": 5,
+    "taken": 0.5,
+    "move": "Séisme",
+    "bst": 450,
+    "legend": false,
+    "score": -7
+   }
+  ]
+ },
+ {
+  "chapter": 13,
+  "name": "Conseil 4 : Peter",
+  "place": "Salle 4",
+  "boss": "Peter",
+  "badge": null,
+  "type": "dragon",
+  "band": [
+   90,
+   94
+  ],
+  "cap": 98,
+  "team": [
+   {
+    "name": "暴鲤龙",
+    "fr": "Léviator",
+    "lv": 58,
+    "types": [
+     "water",
+     "flying"
+    ]
+   },
+   {
+    "name": "哈克龙",
+    "fr": "Draco",
+    "lv": 56,
+    "types": [
+     "dragon"
+    ]
+   },
+   {
+    "name": "海刺龙",
+    "fr": "Hypocéan",
+    "lv": 58,
+    "types": [
+     "water"
+    ]
+   },
+   {
+    "name": "哈克龙",
+    "fr": "Draco",
+    "lv": 56,
+    "types": [
+     "dragon"
+    ]
+   },
+   {
+    "name": "化石翼龙",
+    "fr": "Ptéra",
+    "lv": 60,
+    "types": [
+     "rock",
+     "flying"
+    ]
+   },
+   {
+    "name": "快龙",
+    "fr": "Dracolosse",
+    "lv": 62,
+    "types": [
+     "dragon",
+     "flying"
+    ]
+   }
+  ],
+  "attack": [
+   {
+    "t": "ice",
+    "weak": 4,
+    "avg": 1.9166666666666667
+   },
+   {
+    "t": "electric",
+    "weak": 3,
+    "avg": 1.6666666666666667
+   },
+   {
+    "t": "rock",
+    "weak": 3,
+    "avg": 1.5
+   },
+   {
+    "t": "dragon",
+    "weak": 3,
+    "avg": 1.5
+   }
+  ],
+  "top": [
+   {
+    "id": 145,
+    "fam": 145,
+    "name": "闪电鸟",
+    "fr": "Électhor",
+    "types": [
+     "electric",
+     "flying"
+    ],
+    "lv": [
+     50,
+     50
+    ],
+    "src": [
+     "Centrale"
+    ],
+    "atkType": "electric",
+    "atkAvg": 1.67,
+    "weakOn": 3,
+    "taken": 1,
+    "move": "Élecanon",
+    "bst": 580,
+    "legend": true,
+    "score": -6.8
+   },
+   {
+    "id": 144,
+    "fam": 144,
+    "name": "急冻鸟",
+    "fr": "Artikodin",
+    "types": [
+     "ice",
+     "flying"
+    ],
+    "lv": [
+     50,
+     50
+    ],
+    "src": [
+     "Îles Écume",
+     "Salle"
+    ],
+    "atkType": "ice",
+    "atkAvg": 1.92,
+    "weakOn": 4,
+    "taken": 4,
+    "move": "Blizzard",
+    "bst": 580,
+    "legend": true,
+    "score": -7
+   },
+   {
+    "id": 101,
+    "fam": 100,
+    "name": "顽皮雷弹",
+    "fr": "Électrode",
+    "types": [
+     "electric"
+    ],
+    "lv": [
+     43,
+     43
+    ],
+    "src": [
+     "Centrale"
+    ],
+    "atkType": "electric",
+    "atkAvg": 1.67,
+    "weakOn": 3,
+    "taken": 0.5,
+    "move": "Coup d’Jus",
+    "bst": 490,
+    "legend": false,
+    "score": -7.55
+   },
+   {
+    "id": 87,
+    "fam": 86,
+    "name": "白海狮",
+    "fr": "Lamantine",
+    "types": [
+     "water",
+     "ice"
+    ],
+    "lv": [
+     37,
+     38
+    ],
+    "src": [
+     "Îles Écume",
+     "Salle"
+    ],
+    "atkType": "ice",
+    "atkAvg": 1.92,
+    "weakOn": 4,
+    "taken": 1,
+    "move": "Blizzard",
+    "bst": 475,
+    "legend": false,
+    "score": -7.83
+   },
+   {
+    "id": 95,
+    "fam": 95,
+    "name": "大岩蛇",
+    "fr": "Onix",
+    "types": [
+     "rock",
+     "ground"
+    ],
+    "lv": [
+     13,
+     45
+    ],
+    "src": [
+     "Grotte",
+     "Route Victoire"
+    ],
+    "atkType": "rock",
+    "atkAvg": 1.5,
+    "weakOn": 3,
+    "taken": 1,
+    "move": "Lame de Roc",
+    "bst": 385,
+    "legend": false,
+    "score": -9.03
+   }
+  ]
+ },
+ {
+  "chapter": 14,
+  "name": "Maître de la Ligue",
+  "place": "Salle 4",
+  "boss": "Blue",
+  "badge": "Maître",
+  "type": "normal",
+  "band": [
+   95,
+   94
+  ],
+  "cap": 100,
+  "team": [
+   {
+    "name": "大比鸟",
+    "fr": "Roucarnage",
+    "lv": 59,
+    "types": [
+     "normal",
+     "flying"
+    ]
+   },
+   {
+    "name": "胡地",
+    "fr": "Alakazam",
+    "lv": 57,
+    "types": [
+     "psychic"
+    ]
+   },
+   {
+    "name": "钻角犀兽",
+    "fr": "Rhinoféros",
+    "lv": 59,
+    "types": [
+     "ground",
+     "rock"
+    ]
+   },
+   {
+    "name": "椰蛋树",
+    "fr": "Noadkoko",
+    "lv": 61,
+    "types": [
+     "grass",
+     "psychic"
+    ]
+   },
+   {
+    "name": "风速狗",
+    "fr": "Arcanin",
+    "lv": 61,
+    "types": [
+     "fire"
+    ]
+   },
+   {
+    "name": "水箭龟",
+    "fr": "Tortank",
+    "lv": 65,
+    "types": [
+     "water"
+    ]
+   }
+  ],
+  "attack": [
+   {
+    "t": "ice",
+    "weak": 3,
+    "avg": 1.3333333333333333
+   },
+   {
+    "t": "water",
+    "weak": 2,
+    "avg": 1.5
+   },
+   {
+    "t": "bug",
+    "weak": 2,
+    "avg": 1.5
+   },
+   {
+    "t": "grass",
+    "weak": 2,
+    "avg": 1.4166666666666667
+   }
+  ],
+  "top": [
+   {
+    "id": 144,
+    "fam": 144,
+    "name": "急冻鸟",
+    "fr": "Artikodin",
+    "types": [
+     "ice",
+     "flying"
+    ],
+    "lv": [
+     50,
+     50
+    ],
+    "src": [
+     "Îles Écume",
+     "Salle"
+    ],
+    "atkType": "ice",
+    "atkAvg": 1.33,
+    "weakOn": 3,
+    "taken": 0,
+    "move": "Blizzard",
+    "bst": 580,
+    "legend": true,
+    "score": -6.2
+   },
+   {
+    "id": 80,
+    "fam": 79,
+    "name": "呆壳兽",
+    "fr": "Flagadoss",
+    "types": [
+     "water",
+     "psychic"
+    ],
+    "lv": [
+     23,
+     39
+    ],
+    "src": [
+     "Îles Écume",
+     "Route 23"
+    ],
+    "atkType": "water",
+    "atkAvg": 1.5,
+    "weakOn": 2,
+    "taken": 0.25,
+    "move": "Hydrocanon",
+    "bst": 490,
+    "legend": false,
+    "score": -9.13
+   },
+   {
+    "id": 55,
+    "fam": 54,
+    "name": "哥达鸭",
+    "fr": "Akwakwak",
+    "types": [
+     "water"
+    ],
+    "lv": [
+     37,
+     39
+    ],
+    "src": [
+     "Îles Écume",
+     "Salle"
+    ],
+    "atkType": "water",
+    "atkAvg": 1.5,
+    "weakOn": 2,
+    "taken": 0.5,
+    "move": "Hydrocanon",
+    "bst": 500,
+    "legend": false,
+    "score": -9.2
+   },
+   {
+    "id": 99,
+    "fam": 98,
+    "name": "巨钳蟹",
+    "fr": "Krabboss",
+    "types": [
+     "water"
+    ],
+    "lv": [
+     23,
+     39
+    ],
+    "src": [
+     "Îles Écume",
+     "Route 23"
+    ],
+    "atkType": "water",
+    "atkAvg": 1.5,
+    "weakOn": 2,
+    "taken": 0.5,
+    "move": "Pince-Masse",
+    "bst": 475,
+    "legend": false,
+    "score": -9.32
+   },
+   {
+    "id": 117,
+    "fam": 116,
+    "name": "海刺龙",
+    "fr": "Hypocéan",
+    "types": [
+     "water"
+    ],
+    "lv": [
+     23,
+     39
+    ],
+    "src": [
+     "Îles Écume",
+     "Route 23"
+    ],
+    "atkType": "water",
+    "atkAvg": 1.5,
+    "weakOn": 2,
+    "taken": 0.5,
+    "move": "Hydrocanon",
+    "bst": 440,
+    "legend": false,
+    "score": -9.5
+   }
+  ]
+ }
+]

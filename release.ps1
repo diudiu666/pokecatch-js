@@ -1,0 +1,114 @@
+﻿# Release pipeline: build -> tests -> static guards -> deploy -> live verify -> instance check
+# Any failure aborts the release.
+
+$ErrorActionPreference = 'Stop'
+$root = 'D:\workspaces\pokecatch'
+$node = 'C:\Users\xiaodiu\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe'
+$ext  = 'D:\workspaces\tampermonkey-ext\pcs.user.js'
+$live = Join-Path $root 'live_save.json'
+$dbg  = Join-Path $root 'live_debug.json'
+$chrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+$script:fail = 0
+
+function Step($name) { Write-Host ""; Write-Host "=== $name ===" -ForegroundColor Cyan }
+function Ok($msg)    { Write-Host "  [PASS] $msg" -ForegroundColor Green }
+function Bad($msg)   { Write-Host "  [FAIL] $msg" -ForegroundColor Red; $script:fail++ }
+
+Set-Location $root
+
+Step '1. sync endpoint'
+try {
+  $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8766/ping' -Method POST -Body '{}' -ContentType 'text/plain' -TimeoutSec 4 -UseBasicParsing
+  Ok 'endpoint alive'
+} catch { Bad 'sync endpoint down (live verify would fail)'; exit 1 }
+
+Step '2. build'
+& $node gen.mjs | ForEach-Object { Write-Host ("  " + $_) }
+if ($LASTEXITCODE -ne 0) { Bad 'gen.mjs failed' } else { Ok 'bundled' }
+& $node --check 'pokecatch-stage.user.js'
+if ($LASTEXITCODE -ne 0) { Bad 'syntax check failed' } else { Ok 'syntax ok' }
+
+$builtVersion = ((Select-String -Path 'pokecatch-stage.user.js' -Pattern '@version\s+(\S+)').Matches[0].Groups[1].Value)
+Write-Host ("  version: " + $builtVersion)
+
+Step '3. static audit (102 chapters / region lock / family)'
+$audit = & $node audit.mjs 2>&1 | Out-String
+$badLines = ($audit -split "`n") | Where-Object { $_ -match [char]0x274C }
+if ($badLines) { $badLines | ForEach-Object { Bad $_.Trim() } } else { Ok 'audit passed' }
+
+Step '4. league blocks / boss filter / trash weight'
+$boss = & $node test_boss.mjs 2>&1 | Out-String
+$bossBad = ($boss -split "`n") | Where-Object { $_ -match [char]0x274C }
+if ($bossBad) { $bossBad | ForEach-Object { Bad $_.Trim() } } else { Ok 'league + boss + trashWeight passed' }
+
+Step '5. static guards (single-instance isolation)'
+$src = Get-Content 'pokecatch-stage.user.js' -Raw -Encoding UTF8
+if ($src.Contains("const AUTO_KEY = 'pcs-auto2'")) { Ok 'own auto flag is pcs-auto2' } else { Bad 'AUTO_KEY is not isolated (legacy instance could still swap)' }
+if ($src.Contains("localStorage.setItem('pcs-auto-apply', '0')")) { Ok 'legacy flag is forced off at boot' } else { Bad 'missing legacy silencing line' }
+$legacySet = [regex]::Matches($src, "setItem\('pcs-auto-apply',\s*'(?!0')").Count
+if ($legacySet -eq 0) { Ok 'no write enables the legacy auto flag' } else { Bad ("legacy flag can be re-enabled: " + $legacySet + " place(s)") }
+
+if ($script:fail -gt 0) { Write-Host "`nABORT: build/test/guard failed, nothing deployed." -ForegroundColor Red; exit 1 }
+
+Step '6. deploy to extension dir'
+Copy-Item 'pokecatch-stage.user.js' $ext -Force
+$h1 = (Get-FileHash 'pokecatch-stage.user.js').Hash
+$h2 = (Get-FileHash $ext).Hash
+if ($h1 -eq $h2) { Ok ("hash match " + $h1.Substring(0,12) + " (" + (Get-Item $ext).Length + " bytes)") } else { Bad 'hash mismatch'; exit 1 }
+
+Step '7. restart browser to load new build'
+$before = if (Test-Path $live) { (Get-Item $live).LastWriteTime } else { [datetime]::MinValue }
+Get-Process chrome -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 3
+$startedAt = Get-Date
+Start-Process $chrome -ArgumentList 'https://pokecatch-online.app/'
+Ok 'launched, waiting for the script to push the save'
+
+$fresh = $false
+for ($i = 0; $i -lt 40; $i++) {
+  Start-Sleep -Seconds 2
+  if (Test-Path $live) {
+    $t = (Get-Item $live).LastWriteTime
+    if ($t -gt $before -and $t -gt $startedAt) { $fresh = $true; break }
+  }
+}
+if ($fresh) { Ok ("fresh save received at " + (Get-Item $live).LastWriteTime.ToString('HH:mm:ss')) }
+else { Bad 'no fresh save: cannot confirm the new build is running'; exit 1 }
+
+Step '8. verify recommendation against the real save'
+$v = & $node verify_save.mjs 2>&1 | Out-String
+$v -split "`n" | Where-Object { $_.Trim() } | ForEach-Object { Write-Host ("  " + $_) }
+if ($v -match [char]0x274C) { Bad 'verify output contains a failure mark' } else { Ok 'live verify passed' }
+
+Step '9. single instance / no reload loop'
+$samples = @()
+for ($i = 0; $i -lt 3; $i++) {
+  Start-Sleep -Seconds 22
+  if (Test-Path $dbg) {
+    try { $samples += (Get-Content $dbg -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { }
+  }
+}
+if ($samples.Count -lt 2) {
+  Bad 'not enough debug samples'
+} else {
+  $vers = @($samples | ForEach-Object { $_.ver } | Sort-Object -Unique)
+  $pages = @($samples | ForEach-Object { $_.pageId } | Sort-Object -Unique)
+  $legacy = @($samples | ForEach-Object { $_.legacyFlag } | Sort-Object -Unique)
+  $loads = $samples | ForEach-Object { [int]$_.loads }
+
+  if ($vers.Count -eq 1 -and ($vers -join "") -eq $builtVersion) { Ok ("running version " + $vers[0]) } else { Bad ("version mismatch: live=" + ($vers -join ',') + " built=" + $builtVersion) }
+  if ($pages.Count -eq 1) { Ok ("single page instance: " + ($pages -join "")) } else { Bad ("multiple page instances: " + ($pages -join ',')) }
+  if ($legacy.Count -eq 1 -and ($legacy -join "") -eq '0') { Ok 'legacy instance auto flag is off' } else { Bad ("legacy flag state: " + ($legacy -join ',')) }
+  if (($loads | Measure-Object -Maximum).Maximum -eq ($loads | Measure-Object -Minimum).Minimum) { Ok ("loads stable at " + $loads[0] + " (no reload loop)") } else { Bad ("page reloaded during check: loads " + ($loads -join ' -> ')) }
+
+  $sw = $samples[-1].swapLog
+  if ($null -ne $sw) { Ok ("swap log entries: " + ($sw | Measure-Object).Count) }
+}
+
+Write-Host ""
+Write-Host "==============================" -ForegroundColor Cyan
+if ($script:fail -eq 0) { Write-Host "RELEASE OK: build -> test -> guards -> deploy -> verify -> single instance" -ForegroundColor Green }
+else { Write-Host ("RELEASE FAILED: " + $script:fail + " problem(s)") -ForegroundColor Red }
+Write-Host "==============================" -ForegroundColor Cyan
+exit $script:fail
+

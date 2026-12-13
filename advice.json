@@ -1,0 +1,1848 @@
+[
+ {
+  "uid": "mxinfhupldvki0",
+  "id": 82,
+  "name": "三合一磁怪",
+  "lv": 78,
+  "types": [
+   "electric",
+   "steel"
+  ],
+  "bst": 465,
+  "atk": "electric",
+  "move": "Élecanon",
+  "se": 5,
+  "avg": 1.83,
+  "iceMult": 0.5,
+  "taken": 0,
+  "inTeam": true,
+  "shiny": false,
+  "score": 23.12
+ },
+ {
+  "uid": "mxinp0n8tx1p71",
+  "id": 81,
+  "name": "小磁怪",
+  "lv": 58,
+  "types": [
+   "electric",
+   "steel"
+  ],
+  "bst": 325,
+  "atk": "electric",
+  "move": "Élecanon",
+  "se": 5,
+  "avg": 1.83,
+  "iceMult": 0.5,
+  "taken": 0,
+  "inTeam": false,
+  "shiny": false,
+  "score": 22.17
+ },
+ {
+  "uid": "mxiovutslk1erh",
+  "id": 125,
+  "name": "电击兽",
+  "lv": 64,
+  "types": [
+   "electric"
+  ],
+  "bst": 490,
+  "atk": "electric",
+  "move": "Fatal-Foudre",
+  "se": 5,
+  "avg": 1.83,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 13.55
+ },
+ {
+  "uid": "mxig882gooi5mo",
+  "id": 101,
+  "name": "顽皮雷弹",
+  "lv": 58,
+  "types": [
+   "electric"
+  ],
+  "bst": 490,
+  "atk": "electric",
+  "move": "Coup d’Jus",
+  "se": 5,
+  "avg": 1.83,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 13.38
+ },
+ {
+  "uid": "mxin7ou8o0e8pa",
+  "id": 25,
+  "name": "皮卡丘",
+  "lv": 67,
+  "types": [
+   "electric"
+  ],
+  "bst": 320,
+  "atk": "electric",
+  "move": "Fatal-Foudre",
+  "se": 5,
+  "avg": 1.83,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 13.22
+ },
+ {
+  "uid": "mxignlt25lyhcr",
+  "id": 100,
+  "name": "霹雳电球",
+  "lv": 58,
+  "types": [
+   "electric"
+  ],
+  "bst": 330,
+  "atk": "electric",
+  "move": "Élecanon",
+  "se": 5,
+  "avg": 1.83,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 12.97
+ },
+ {
+  "uid": "mxior14md4r2hc",
+  "id": 140,
+  "name": "化石盔",
+  "lv": 30,
+  "types": [
+   "rock",
+   "water"
+  ],
+  "bst": 355,
+  "atk": "grass",
+  "move": "Méga-Sangsue",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 12.72
+ },
+ {
+  "uid": "mxic7n92excxwp",
+  "id": 26,
+  "name": "雷丘",
+  "lv": 23,
+  "types": [
+   "electric"
+  ],
+  "bst": 485,
+  "atk": "electric",
+  "move": "Tonnerre",
+  "se": 5,
+  "avg": 1.83,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 12.31
+ },
+ {
+  "uid": "mxiu2htft45mvz",
+  "id": 60,
+  "name": "蚊香蝌蚪",
+  "lv": 69,
+  "types": [
+   "water"
+  ],
+  "bst": 300,
+  "atk": "fighting",
+  "move": "Réveil Forcé",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 11.25
+ },
+ {
+  "uid": "mxiojqwhgmc67l",
+  "id": 142,
+  "name": "化石翼龙",
+  "lv": 30,
+  "types": [
+   "rock",
+   "flying"
+  ],
+  "bst": 515,
+  "atk": "electric",
+  "move": "Crocs Éclair",
+  "se": 5,
+  "avg": 1.83,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 11.1
+ },
+ {
+  "uid": "mximszgcclftdu",
+  "id": 124,
+  "name": "迷唇姐",
+  "lv": 48,
+  "types": [
+   "ice",
+   "psychic"
+  ],
+  "bst": 455,
+  "atk": "fighting",
+  "move": "Réveil Forcé",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 11.01
+ },
+ {
+  "uid": "mxipryeychhi0t",
+  "id": 108,
+  "name": "大舌头",
+  "lv": 61,
+  "types": [
+   "normal"
+  ],
+  "bst": 385,
+  "atk": "rock",
+  "move": "Roulade",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 10.95
+ },
+ {
+  "uid": "mxiny3pu8g74iq",
+  "id": 87,
+  "name": "白海狮",
+  "lv": 60,
+  "types": [
+   "water",
+   "ice"
+  ],
+  "bst": 475,
+  "atk": "bug",
+  "move": "Rayon Signal",
+  "se": 2,
+  "avg": 1.25,
+  "iceMult": 0.25,
+  "taken": 0.13,
+  "inTeam": false,
+  "shiny": false,
+  "score": 10.68
+ },
+ {
+  "uid": "mxivlkzh1haxr1",
+  "id": 3,
+  "name": "妙蛙花",
+  "lv": 80,
+  "types": [
+   "grass",
+   "poison"
+  ],
+  "bst": 525,
+  "atk": "grass",
+  "move": "Danse Fleurs",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": true,
+  "shiny": false,
+  "score": 10.37
+ },
+ {
+  "uid": "mxicbg731pa5w0",
+  "id": 76,
+  "name": "隆隆岩",
+  "lv": 80,
+  "types": [
+   "rock",
+   "ground"
+  ],
+  "bst": 495,
+  "atk": "rock",
+  "move": "Lame de Roc",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": true,
+  "shiny": false,
+  "score": 10.3
+ },
+ {
+  "uid": "mxid62v9lmtwj3",
+  "id": 122,
+  "name": "魔墙人偶",
+  "lv": 30,
+  "types": [
+   "psychic",
+   "fairy"
+  ],
+  "bst": 460,
+  "atk": "grass",
+  "move": "Feuille Magik",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 10.21
+ },
+ {
+  "uid": "mxichd5su4iwm2",
+  "id": 28,
+  "name": "穿山王",
+  "lv": 72,
+  "types": [
+   "ground"
+  ],
+  "bst": 450,
+  "atk": "rock",
+  "move": "Roulade",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 9.95
+ },
+ {
+  "uid": "mxivq12140mgg7",
+  "id": 95,
+  "name": "大岩蛇",
+  "lv": 73,
+  "types": [
+   "rock",
+   "ground"
+  ],
+  "bst": 385,
+  "atk": "rock",
+  "move": "Lame de Roc",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 9.81
+ },
+ {
+  "uid": "mxipuu3gu7m42b",
+  "id": 114,
+  "name": "蔓藤怪",
+  "lv": 66,
+  "types": [
+   "grass"
+  ],
+  "bst": 435,
+  "atk": "grass",
+  "move": "Tempête Verte",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 9.73
+ },
+ {
+  "uid": "mxihomnmychj31",
+  "id": 73,
+  "name": "毒刺水母",
+  "lv": 65,
+  "types": [
+   "water",
+   "poison"
+  ],
+  "bst": 515,
+  "atk": "ghost",
+  "move": "Châtiment",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 9.67
+ },
+ {
+  "uid": "mxiclxx8v6mgph",
+  "id": 74,
+  "name": "小拳石",
+  "lv": 74,
+  "types": [
+   "rock",
+   "ground"
+  ],
+  "bst": 300,
+  "atk": "rock",
+  "move": "Lame de Roc",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 9.63
+ },
+ {
+  "uid": "mxidw709nimx2h",
+  "id": 119,
+  "name": "金鱼王",
+  "lv": 72,
+  "types": [
+   "water"
+  ],
+  "bst": 450,
+  "atk": "bug",
+  "move": "Mégacorne",
+  "se": 2,
+  "avg": 1.25,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 9.59
+ },
+ {
+  "uid": "mxicxs3gfgj734",
+  "id": 27,
+  "name": "穿山鼠",
+  "lv": 72,
+  "types": [
+   "ground"
+  ],
+  "bst": 300,
+  "atk": "rock",
+  "move": "Roulade",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 9.57
+ },
+ {
+  "uid": "mxicbkedarfyyb",
+  "id": 41,
+  "name": "超音蝠",
+  "lv": 72,
+  "types": [
+   "poison",
+   "flying"
+  ],
+  "bst": 245,
+  "atk": "grass",
+  "move": "Vole-Vie",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 9.43
+ },
+ {
+  "uid": "mxihk28j8yzmeh",
+  "id": 143,
+  "name": "卡比兽",
+  "lv": 80,
+  "types": [
+   "normal"
+  ],
+  "bst": 540,
+  "atk": "fighting",
+  "move": "Surpuissance",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": true,
+  "shiny": false,
+  "score": 9.41
+ },
+ {
+  "uid": "mxivugkggficwr",
+  "id": 39,
+  "name": "胖丁",
+  "lv": 16,
+  "types": [
+   "normal",
+   "fairy"
+  ],
+  "bst": 270,
+  "atk": "rock",
+  "move": "Roulade",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 1,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 9.32
+ },
+ {
+  "uid": "mxicz0y49kjot5",
+  "id": 71,
+  "name": "大食花",
+  "lv": 46,
+  "types": [
+   "grass",
+   "poison"
+  ],
+  "bst": 490,
+  "atk": "grass",
+  "move": "Tempête Verte",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 9.27
+ },
+ {
+  "uid": "mxif7x58w10jnx",
+  "id": 118,
+  "name": "角金鱼",
+  "lv": 72,
+  "types": [
+   "water"
+  ],
+  "bst": 320,
+  "atk": "bug",
+  "move": "Mégacorne",
+  "se": 2,
+  "avg": 1.25,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 9.27
+ },
+ {
+  "uid": "mxihznxv86lxh6",
+  "id": 72,
+  "name": "玛瑙水母",
+  "lv": 65,
+  "types": [
+   "water",
+   "poison"
+  ],
+  "bst": 335,
+  "atk": "ghost",
+  "move": "Châtiment",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 9.22
+ },
+ {
+  "uid": "mxidiwrgyt5ypl",
+  "id": 70,
+  "name": "口呆花",
+  "lv": 52,
+  "types": [
+   "grass",
+   "poison"
+  ],
+  "bst": 390,
+  "atk": "grass",
+  "move": "Mégafouet",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 9.2
+ },
+ {
+  "uid": "mxie1itio2hmra",
+  "id": 69,
+  "name": "喇叭芽",
+  "lv": 52,
+  "types": [
+   "grass",
+   "poison"
+  ],
+  "bst": 300,
+  "atk": "grass",
+  "move": "Tempête Verte",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.97
+ },
+ {
+  "uid": "mxicwd1povt8wk",
+  "id": 47,
+  "name": "派拉斯特",
+  "lv": 43,
+  "types": [
+   "bug",
+   "grass"
+  ],
+  "bst": 405,
+  "atk": "grass",
+  "move": "Giga-Sangsue",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.96
+ },
+ {
+  "uid": "mxib9irb8ckv1p",
+  "id": 9,
+  "name": "水箭龟",
+  "lv": 39,
+  "types": [
+   "water"
+  ],
+  "bst": 530,
+  "atk": "dark",
+  "move": "Morsure",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.93
+ },
+ {
+  "uid": "mxifwdpd4k56tn",
+  "id": 67,
+  "name": "豪力",
+  "lv": 75,
+  "types": [
+   "fighting"
+  ],
+  "bst": 405,
+  "atk": "fighting",
+  "move": "Dynamo-Poing",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.92
+ },
+ {
+  "uid": "mxicasf8i5qtsb",
+  "id": 130,
+  "name": "暴鲤龙",
+  "lv": 78,
+  "types": [
+   "water",
+   "flying"
+  ],
+  "bst": 540,
+  "atk": "dark",
+  "move": "Mâchouille",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 0.5,
+  "inTeam": true,
+  "shiny": false,
+  "score": 8.74
+ },
+ {
+  "uid": "mxicm6jphi7sai",
+  "id": 46,
+  "name": "派拉斯",
+  "lv": 43,
+  "types": [
+   "bug",
+   "grass"
+  ],
+  "bst": 285,
+  "atk": "grass",
+  "move": "Giga-Sangsue",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.66
+ },
+ {
+  "uid": "mxiciuwj6tysch",
+  "id": 75,
+  "name": "隆隆石",
+  "lv": 34,
+  "types": [
+   "rock",
+   "ground"
+  ],
+  "bst": 390,
+  "atk": "rock",
+  "move": "Lame de Roc",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.65
+ },
+ {
+  "uid": "mxiia3fpeeegjb",
+  "id": 30,
+  "name": "尼多娜",
+  "lv": 69,
+  "types": [
+   "poison"
+  ],
+  "bst": 365,
+  "atk": "fighting",
+  "move": "Double Pied",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.64
+ },
+ {
+  "uid": "mxiih30ycror7v",
+  "id": 33,
+  "name": "尼多力诺",
+  "lv": 69,
+  "types": [
+   "poison"
+  ],
+  "bst": 365,
+  "atk": "fighting",
+  "move": "Double Pied",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.64
+ },
+ {
+  "uid": "mxioy8sl0k73td",
+  "id": 80,
+  "name": "呆壳兽",
+  "lv": 70,
+  "types": [
+   "water",
+   "psychic"
+  ],
+  "bst": 490,
+  "atk": "psychic",
+  "move": "Prescience",
+  "se": 1,
+  "avg": 1,
+  "iceMult": 0.5,
+  "taken": 0.13,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.64
+ },
+ {
+  "uid": "mxigoux84g9jn5",
+  "id": 66,
+  "name": "腕力",
+  "lv": 73,
+  "types": [
+   "fighting"
+  ],
+  "bst": 305,
+  "atk": "fighting",
+  "move": "Surpuissance",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.61
+ },
+ {
+  "uid": "mxij8ajhcjr20h",
+  "id": 29,
+  "name": "尼多兰",
+  "lv": 69,
+  "types": [
+   "poison"
+  ],
+  "bst": 275,
+  "atk": "fighting",
+  "move": "Double Pied",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.42
+ },
+ {
+  "uid": "mxirb31puvghcu",
+  "id": 32,
+  "name": "尼多朗",
+  "lv": 68,
+  "types": [
+   "poison"
+  ],
+  "bst": 273,
+  "atk": "fighting",
+  "move": "Double Pied",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.38
+ },
+ {
+  "uid": "mxidv36pgc9pwo",
+  "id": 57,
+  "name": "火暴猴",
+  "lv": 51,
+  "types": [
+   "fighting"
+  ],
+  "bst": 455,
+  "atk": "fighting",
+  "move": "Close Combat",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.33
+ },
+ {
+  "uid": "mxidvbo35x6jgz",
+  "id": 83,
+  "name": "大葱鸭",
+  "lv": 24,
+  "types": [
+   "normal",
+   "flying"
+  ],
+  "bst": 377,
+  "atk": "grass",
+  "move": "Lame Feuille",
+  "se": 4,
+  "avg": 1.67,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.32
+ },
+ {
+  "uid": "mxioe43rhcr7ug",
+  "id": 143,
+  "name": "卡比兽",
+  "lv": 38,
+  "types": [
+   "normal"
+  ],
+  "bst": 540,
+  "atk": "fighting",
+  "move": "Surpuissance",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 8.15
+ },
+ {
+  "uid": "mxiefqg5k6ggzh",
+  "id": 56,
+  "name": "猴怪",
+  "lv": 51,
+  "types": [
+   "fighting"
+  ],
+  "bst": 305,
+  "atk": "fighting",
+  "move": "Close Combat",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 7.95
+ },
+ {
+  "uid": "mxiihfj721qrzp",
+  "id": 33,
+  "name": "尼多力诺",
+  "lv": 45,
+  "types": [
+   "poison"
+  ],
+  "bst": 365,
+  "atk": "fighting",
+  "move": "Double Pied",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 7.92
+ },
+ {
+  "uid": "mxiinh4yo61bgy",
+  "id": 30,
+  "name": "尼多娜",
+  "lv": 45,
+  "types": [
+   "poison"
+  ],
+  "bst": 365,
+  "atk": "fighting",
+  "move": "Double Pied",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 7.92
+ },
+ {
+  "uid": "mxig8xmwpk720u",
+  "id": 67,
+  "name": "豪力",
+  "lv": 35,
+  "types": [
+   "fighting"
+  ],
+  "bst": 405,
+  "atk": "fighting",
+  "move": "Dynamo-Poing",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 7.72
+ },
+ {
+  "uid": "mxio4k7sgr6pcz",
+  "id": 93,
+  "name": "鬼斯通",
+  "lv": 42,
+  "types": [
+   "ghost",
+   "poison"
+  ],
+  "bst": 405,
+  "atk": "ghost",
+  "move": "Ball’Ombre",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 0.5,
+  "inTeam": false,
+  "shiny": false,
+  "score": 7.32
+ },
+ {
+  "uid": "mxio55fbjecntx",
+  "id": 93,
+  "name": "鬼斯通",
+  "lv": 41,
+  "types": [
+   "ghost",
+   "poison"
+  ],
+  "bst": 405,
+  "atk": "ghost",
+  "move": "Ball’Ombre",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 0.5,
+  "inTeam": false,
+  "shiny": false,
+  "score": 7.29
+ },
+ {
+  "uid": "mxichd5xs7tszi",
+  "id": 55,
+  "name": "哥达鸭",
+  "lv": 67,
+  "types": [
+   "water"
+  ],
+  "bst": 500,
+  "atk": "psychic",
+  "move": "Psykoud’Boul",
+  "se": 1,
+  "avg": 1,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 7.19
+ },
+ {
+  "uid": "mxirlb7oho0mpu",
+  "id": 61,
+  "name": "蚊香君",
+  "lv": 67,
+  "types": [
+   "water"
+  ],
+  "bst": 385,
+  "atk": "ground",
+  "move": "Telluriforce",
+  "se": 1,
+  "avg": 1.17,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 7.16
+ },
+ {
+  "uid": "mxio5bfzhl3rwy",
+  "id": 92,
+  "name": "鬼斯",
+  "lv": 41,
+  "types": [
+   "ghost",
+   "poison"
+  ],
+  "bst": 310,
+  "atk": "ghost",
+  "move": "Ball’Ombre",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 0.5,
+  "inTeam": false,
+  "shiny": false,
+  "score": 7.05
+ },
+ {
+  "uid": "mxicje2vc7kv3w",
+  "id": 24,
+  "name": "阿柏怪",
+  "lv": 74,
+  "types": [
+   "poison"
+  ],
+  "bst": 448,
+  "atk": "dark",
+  "move": "Mâchouille",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 7
+ },
+ {
+  "uid": "mxid5w9ob5r110",
+  "id": 54,
+  "name": "可达鸭",
+  "lv": 69,
+  "types": [
+   "water"
+  ],
+  "bst": 320,
+  "atk": "psychic",
+  "move": "Psykoud’Boul",
+  "se": 1,
+  "avg": 1,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 6.8
+ },
+ {
+  "uid": "mxibc1vne2whb7",
+  "id": 20,
+  "name": "拉达",
+  "lv": 70,
+  "types": [
+   "normal"
+  ],
+  "bst": 413,
+  "atk": "dark",
+  "move": "Mâchouille",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 6.79
+ },
+ {
+  "uid": "mxijpxcaox7gx8",
+  "id": 98,
+  "name": "大钳蟹",
+  "lv": 59,
+  "types": [
+   "water"
+  ],
+  "bst": 325,
+  "atk": "ground",
+  "move": "Tir de Boue",
+  "se": 1,
+  "avg": 1.17,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 6.77
+ },
+ {
+  "uid": "mxibgcparc5ook",
+  "id": 15,
+  "name": "大针蜂",
+  "lv": 70,
+  "types": [
+   "bug",
+   "poison"
+  ],
+  "bst": 395,
+  "atk": "dark",
+  "move": "Assurance",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 6.75
+ },
+ {
+  "uid": "mxii7y73m6qtoq",
+  "id": 99,
+  "name": "巨钳蟹",
+  "lv": 46,
+  "types": [
+   "water"
+  ],
+  "bst": 475,
+  "atk": "ground",
+  "move": "Tir de Boue",
+  "se": 1,
+  "avg": 1.17,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 6.75
+ },
+ {
+  "uid": "mximi685bprzai",
+  "id": 61,
+  "name": "蚊香君",
+  "lv": 48,
+  "types": [
+   "water"
+  ],
+  "bst": 385,
+  "atk": "ground",
+  "move": "Telluriforce",
+  "se": 1,
+  "avg": 1.17,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 6.59
+ },
+ {
+  "uid": "mxiddlimo3jvtq",
+  "id": 23,
+  "name": "阿柏蛇",
+  "lv": 72,
+  "types": [
+   "poison"
+  ],
+  "bst": 288,
+  "atk": "dark",
+  "move": "Morsure",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 6.54
+ },
+ {
+  "uid": "mxiia5hxg59nmv",
+  "id": 84,
+  "name": "嘟嘟",
+  "lv": 50,
+  "types": [
+   "normal",
+   "flying"
+  ],
+  "bst": 310,
+  "atk": "fighting",
+  "move": "Pied Sauté",
+  "se": 3,
+  "avg": 1.33,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 6.44
+ },
+ {
+  "uid": "mxibceygmf98ns",
+  "id": 19,
+  "name": "小拉达",
+  "lv": 70,
+  "types": [
+   "normal"
+  ],
+  "bst": 253,
+  "atk": "dark",
+  "move": "Mâchouille",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 6.39
+ },
+ {
+  "uid": "mxigq3e2noffjo",
+  "id": 58,
+  "name": "卡蒂狗",
+  "lv": 59,
+  "types": [
+   "fire"
+  ],
+  "bst": 350,
+  "atk": "dark",
+  "move": "Mâchouille",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 0.5,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 6.3
+ },
+ {
+  "uid": "mxibndnbml19q0",
+  "id": 13,
+  "name": "独角虫",
+  "lv": 68,
+  "types": [
+   "bug",
+   "poison"
+  ],
+  "bst": 195,
+  "atk": "bug",
+  "move": "Piqûre",
+  "se": 2,
+  "avg": 1.25,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 6.06
+ },
+ {
+  "uid": "mxibtfg85thxg0",
+  "id": 10,
+  "name": "绿毛虫",
+  "lv": 68,
+  "types": [
+   "bug"
+  ],
+  "bst": 195,
+  "atk": "bug",
+  "move": "Piqûre",
+  "se": 2,
+  "avg": 1.25,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 6.06
+ },
+ {
+  "uid": "mxicdueajzpzqu",
+  "id": 42,
+  "name": "大嘴蝠",
+  "lv": 72,
+  "types": [
+   "poison",
+   "flying"
+  ],
+  "bst": 455,
+  "atk": "dark",
+  "move": "Mâchouille",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 5.46
+ },
+ {
+  "uid": "mxicext5535yx9",
+  "id": 22,
+  "name": "大嘴雀",
+  "lv": 71,
+  "types": [
+   "normal",
+   "flying"
+  ],
+  "bst": 442,
+  "atk": "dark",
+  "move": "Assurance",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 5.4
+ },
+ {
+  "uid": "mxibpyzb3o51jk",
+  "id": 12,
+  "name": "巴大蝶",
+  "lv": 69,
+  "types": [
+   "bug",
+   "flying"
+  ],
+  "bst": 395,
+  "atk": "bug",
+  "move": "Bourdon",
+  "se": 2,
+  "avg": 1.25,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 5.09
+ },
+ {
+  "uid": "mximtpttejx84l",
+  "id": 117,
+  "name": "海刺龙",
+  "lv": 64,
+  "types": [
+   "water"
+  ],
+  "bst": 440,
+  "atk": "dragon",
+  "move": "Draco-Choc",
+  "se": 0,
+  "avg": 1,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 4.95
+ },
+ {
+  "uid": "mxiem83e6wa749",
+  "id": 21,
+  "name": "烈雀",
+  "lv": 70,
+  "types": [
+   "normal",
+   "flying"
+  ],
+  "bst": 262,
+  "atk": "dark",
+  "move": "Assurance",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 4.92
+ },
+ {
+  "uid": "mxipqvrz3c2rq1",
+  "id": 116,
+  "name": "墨海马",
+  "lv": 69,
+  "types": [
+   "water"
+  ],
+  "bst": 295,
+  "atk": "dragon",
+  "move": "Draco-Choc",
+  "se": 0,
+  "avg": 1,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 4.74
+ },
+ {
+  "uid": "mxipqvvso9x6el",
+  "id": 90,
+  "name": "大舌贝",
+  "lv": 64,
+  "types": [
+   "water"
+  ],
+  "bst": 305,
+  "atk": "normal",
+  "move": "Charge",
+  "se": 0,
+  "avg": 1,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 4.62
+ },
+ {
+  "uid": "mxipqvp2td6l66",
+  "id": 90,
+  "name": "大舌贝",
+  "lv": 63,
+  "types": [
+   "water"
+  ],
+  "bst": 305,
+  "atk": "normal",
+  "move": "Charge",
+  "se": 0,
+  "avg": 1,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 4.59
+ },
+ {
+  "uid": "mxid4buf7w1lf0",
+  "id": 129,
+  "name": "鲤鱼王",
+  "lv": 71,
+  "types": [
+   "water"
+  ],
+  "bst": 200,
+  "atk": "normal",
+  "move": "Charge",
+  "se": 0,
+  "avg": 1,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 4.56
+ },
+ {
+  "uid": "mxilupys4attil",
+  "id": 89,
+  "name": "臭臭泥",
+  "lv": 61,
+  "types": [
+   "poison"
+  ],
+  "bst": 500,
+  "atk": "ground",
+  "move": "Tir de Boue",
+  "se": 1,
+  "avg": 1.17,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 4.49
+ },
+ {
+  "uid": "mxiozcezqc476r",
+  "id": 78,
+  "name": "烈焰马",
+  "lv": 67,
+  "types": [
+   "fire"
+  ],
+  "bst": 500,
+  "atk": "steel",
+  "move": "Estocorne",
+  "se": 1,
+  "avg": 1,
+  "iceMult": 0.5,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 4.42
+ },
+ {
+  "uid": "mxif1kye7j93ul",
+  "id": 64,
+  "name": "勇基拉",
+  "lv": 25,
+  "types": [
+   "psychic"
+  ],
+  "bst": 400,
+  "atk": "psychic",
+  "move": "Prescience",
+  "se": 1,
+  "avg": 1,
+  "iceMult": 1,
+  "taken": 0.5,
+  "inTeam": false,
+  "shiny": false,
+  "score": 4.3
+ },
+ {
+  "uid": "mxieu8x3fjvf2x",
+  "id": 51,
+  "name": "三地鼠",
+  "lv": 32,
+  "types": [
+   "ground"
+  ],
+  "bst": 425,
+  "atk": "dark",
+  "move": "Coup Bas",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 4.18
+ },
+ {
+  "uid": "mxigbruloe3dox",
+  "id": 134,
+  "name": "水伊布",
+  "lv": 28,
+  "types": [
+   "water"
+  ],
+  "bst": 525,
+  "atk": "normal",
+  "move": "Dernier Recours",
+  "se": 0,
+  "avg": 1,
+  "iceMult": 0.5,
+  "taken": 0.25,
+  "inTeam": false,
+  "shiny": false,
+  "score": 4.09
+ },
+ {
+  "uid": "mxilvgjwa30bsl",
+  "id": 88,
+  "name": "臭泥",
+  "lv": 61,
+  "types": [
+   "poison"
+  ],
+  "bst": 325,
+  "atk": "ground",
+  "move": "Boue-Bombe",
+  "se": 1,
+  "avg": 1.17,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 4.05
+ },
+ {
+  "uid": "mxigpvaezgittt",
+  "id": 59,
+  "name": "风速狗",
+  "lv": 46,
+  "types": [
+   "fire"
+  ],
+  "bst": 555,
+  "atk": "fire",
+  "move": "Lance-Flammes",
+  "se": 1,
+  "avg": 1,
+  "iceMult": 0.5,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 3.93
+ },
+ {
+  "uid": "mxibttx6dfh65z",
+  "id": 50,
+  "name": "地鼠",
+  "lv": 30,
+  "types": [
+   "ground"
+  ],
+  "bst": 265,
+  "atk": "ghost",
+  "move": "Étonnement",
+  "se": 2,
+  "avg": 1.33,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 3.72
+ },
+ {
+  "uid": "mxihja6fak8g8z",
+  "id": 105,
+  "name": "嘎啦嘎啦",
+  "lv": 42,
+  "types": [
+   "ground"
+  ],
+  "bst": 425,
+  "atk": "ground",
+  "move": "Trépignement",
+  "se": 1,
+  "avg": 1.17,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 2.23
+ },
+ {
+  "uid": "mxiik8mc3h8oaq",
+  "id": 104,
+  "name": "卡拉卡拉",
+  "lv": 41,
+  "types": [
+   "ground"
+  ],
+  "bst": 320,
+  "atk": "ground",
+  "move": "Tunnel",
+  "se": 1,
+  "avg": 1.17,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 1.94
+ },
+ {
+  "uid": "mxib9zzmnsd68b",
+  "id": 18,
+  "name": "大比鸟",
+  "lv": 67,
+  "types": [
+   "normal",
+   "flying"
+  ],
+  "bst": 479,
+  "atk": "dragon",
+  "move": "Ouragan",
+  "se": 0,
+  "avg": 1,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 0.87
+ },
+ {
+  "uid": "mxid1809oz1319",
+  "id": 40,
+  "name": "胖可丁",
+  "lv": 18,
+  "types": [
+   "normal",
+   "fairy"
+  ],
+  "bst": 435,
+  "atk": "fairy",
+  "move": "Câlinerie",
+  "se": 0,
+  "avg": 0.92,
+  "iceMult": 1,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 0.66
+ },
+ {
+  "uid": "mxibdrffnmf8sh",
+  "id": 17,
+  "name": "比比鸟",
+  "lv": 69,
+  "types": [
+   "normal",
+   "flying"
+  ],
+  "bst": 349,
+  "atk": "normal",
+  "move": "Vive-Attaque",
+  "se": 0,
+  "avg": 1,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 0.6
+ },
+ {
+  "uid": "mxibbpqhcxgnlb",
+  "id": 16,
+  "name": "波波",
+  "lv": 69,
+  "types": [
+   "normal",
+   "flying"
+  ],
+  "bst": 251,
+  "atk": "normal",
+  "move": "Damoclès",
+  "se": 0,
+  "avg": 1,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 0.36
+ },
+ {
+  "uid": "mxibndmihuxas6",
+  "id": 14,
+  "name": "铁壳蛹",
+  "lv": 70,
+  "types": [
+   "bug",
+   "poison"
+  ],
+  "bst": 205,
+  "atk": null,
+  "move": "",
+  "se": 0,
+  "avg": 0,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 0.27
+ },
+ {
+  "uid": "mxibndn934qaln",
+  "id": 11,
+  "name": "铁甲蛹",
+  "lv": 70,
+  "types": [
+   "bug"
+  ],
+  "bst": 205,
+  "atk": null,
+  "move": "",
+  "se": 0,
+  "avg": 0,
+  "iceMult": 1,
+  "taken": 1,
+  "inTeam": false,
+  "shiny": false,
+  "score": 0.27
+ },
+ {
+  "uid": "mxii27tt2zgyll",
+  "id": 85,
+  "name": "嘟嘟利",
+  "lv": 46,
+  "types": [
+   "normal",
+   "flying"
+  ],
+  "bst": 470,
+  "atk": "normal",
+  "move": "Mania",
+  "se": 0,
+  "avg": 1,
+  "iceMult": 2,
+  "taken": 2,
+  "inTeam": false,
+  "shiny": false,
+  "score": 0.21
+ },
+ {
+  "uid": "mximzrza21zn62",
+  "id": 149,
+  "name": "快龙",
+  "lv": 78,
+  "types": [
+   "dragon",
+   "flying"
+  ],
+  "bst": 600,
+  "atk": "flying",
+  "move": "Vent Violent",
+  "se": 0,
+  "avg": 1,
+  "iceMult": 4,
+  "taken": 2,
+  "inTeam": true,
+  "shiny": false,
+  "score": -1.5
+ }
+]
