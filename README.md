@@ -10,6 +10,18 @@
 
 PokeCatch（pokecatch-online.app）换阵助手：从游戏代码里提取规则，用真实伤害公式为每个章节算出最优六人，并在失败后自动换阵。
 
+## 新机器离线安装
+
+仓库的 `dist/` 里带了**篡改猴扩展包**，新机器不必联网下载扩展商店：
+
+1. 解压 `dist/tampermonkey-pokecatch.zip`；
+2. `chrome://extensions` → 开发者模式 → **加载已解压的扩展程序** → 选解压目录；
+3. 打开游戏，右下角出现「换阵」即生效。
+
+包内已预置 `pcs.user.js`（换阵助手）与 `manifest.json` 的注入声明（`world: MAIN`），加载即用。
+详细步骤与排错见 [`dist/INSTALL.md`](dist/INSTALL.md)。
+
+> 附带的篡改猴 5.5.1 未做修改，版权归 Jan Biniok；仅为离线安装方便，如权利人反对将立即移除。
 ## 组成
 
 | 文件 | 作用 |
@@ -67,4 +79,5 @@ powershell -ExecutionPolicy Bypass -File release.ps1
 ## 存档读取
 
 游戏存档在 Chrome 的 Local Storage（LevelDB）。插件每 20 秒把存档推送到 `127.0.0.1:8766`，由 `save_sync.py` 写成 `live_save.json`；离线时也可用 `read_save3.cjs` 直接解析 LevelDB 日志。
+
 

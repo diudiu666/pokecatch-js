@@ -1,0 +1,57 @@
+# 新机器离线安装
+
+不依赖网络，也不依赖扩展商店。
+
+## 1. 加载扩展
+
+1. 解压 `tampermonkey-pokecatch.zip` 到任意目录（例如 `D:\tampermonkey-pokecatch`）；
+2. 打开 Chrome，地址栏输入 `chrome://extensions`；
+3. 右上角打开 **开发者模式**；
+4. 点 **加载已解压的扩展程序**，选择第 1 步解压出来的目录（里面应当是 `manifest.json` 所在层）；
+5. 加载后能看到「篡改猴 5.5.1」，ID 应为 `dhdgffkkebhmkfjojejmpbldmpobfkfo`。
+
+> 包里已经预置好 `pcs.user.js`（换阵助手 v5.1.1）和 `manifest.json` 的 `content_scripts` 注入声明（`world: MAIN`），加载即生效，不需要再去篡改猴里新建脚本。
+
+## 2. 验证扩展生效
+
+1. 打开 <https://pokecatch-online.app/>；
+2. 右下角出现「换阵」按钮 → 扩展与脚本都已生效；
+3. 点开按钮，面板应显示「当前关卡（如 丰缘第10章）」「预计胜率」「当前队伍」。
+
+## 3. 生成本地存档 JSON（可选，用于离线分析）
+
+```bash
+python save_sync.py 8766
+```
+
+游戏页面每 20 秒会把存档 POST 到 `127.0.0.1:8766/save`，落盘为 `live_save.json`。
+验证：
+
+```bash
+node verify_save.mjs
+```
+
+不想跑服务时，也可以直接离线解析 Chrome 的 LevelDB：
+
+```bash
+node read_save3.cjs     # 生成 save.json
+```
+
+## 4. 常见问题
+
+| 现象 | 处理 |
+|---|---|
+| 启动 Chrome 提示「请停用开发者模式扩展程序」 | 点「保留」 |
+| `chrome://extensions` 里篡改猴显示 ⚠ 警告 | 解压版扩展的正常提示，不影响功能 |
+| 右下角没有「换阵」 | 确认加载的是解压目录（不是 zip），且 `pcs.user.js` 在目录里 |
+| 面板里出现两个按钮 | 篡改猴里还存着旧脚本，删掉它，或让新版自动清理（每 2 秒） |
+| `verify_save.mjs` 说没有 live_save.json | 先启动 `save_sync.py`，再打开游戏等 20 秒 |
+
+## 关于篡改猴
+
+本仓库附带的篡改猴（Tampermonkey 5.5.1）**未做任何修改**，仅预置了本项目的注入声明与脚本。
+其版权归原作者 Jan Biniok 所有（见包内 LICENSE）。这里附带只是为了新机器离线安装方便；
+如权利人反对，将立即移除，改用官方渠道安装：
+
+- Chrome 应用商店搜索 Tampermonkey
+- 或官网 <https://www.tampermonkey.net/>
