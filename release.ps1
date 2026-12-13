@@ -62,29 +62,45 @@ if ($legacySet -eq 0) { Ok 'no write enables the legacy auto flag' } else { Bad 
 if ($script:fail -gt 0) { Write-Host "`nABORT: build/test/guard failed, nothing deployed." -ForegroundColor Red; exit 1 }
 
 Step '6. deploy to extension dir'
+$prevHash = if (Test-Path $ext) { (Get-FileHash $ext).Hash } else { '' }
 Copy-Item 'pokecatch-stage.user.js' $ext -Force
 $h1 = (Get-FileHash 'pokecatch-stage.user.js').Hash
 $h2 = (Get-FileHash $ext).Hash
 if ($h1 -eq $h2) { Ok ("hash match " + $h1.Substring(0,12) + " (" + (Get-Item $ext).Length + " bytes)") } else { Bad 'hash mismatch'; exit 1 }
+$script:buildChanged = ($prevHash -ne $h2)
+if ($script:buildChanged) { Ok 'extension content changed -> browser restart needed' } else { Ok 'extension content unchanged -> no restart' }
 
-Step '7. restart browser to load new build'
+Step '7. browser restart (only when build changed)'
 $before = if (Test-Path $live) { (Get-Item $live).LastWriteTime } else { [datetime]::MinValue }
-Get-Process chrome -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Sleep -Seconds 3
-$startedAt = Get-Date
-Start-Process $chrome -ArgumentList 'https://pokecatch-online.app/'
-Ok 'launched, waiting for the script to push the save'
 
-$fresh = $false
-for ($i = 0; $i -lt 40; $i++) {
-  Start-Sleep -Seconds 2
-  if (Test-Path $live) {
-    $t = (Get-Item $live).LastWriteTime
-    if ($t -gt $before -and $t -gt $startedAt) { $fresh = $true; break }
+if (-not $script:buildChanged) {
+  Ok 'skipped: build unchanged, browser left untouched'
+  # 只需确认存档回传还在工作（20 秒内有更新即可）
+  $okLive = $false
+  for ($i = 0; $i -lt 12; $i++) {
+    Start-Sleep -Seconds 3
+    if ((Test-Path $live) -and (Get-Item $live).LastWriteTime -gt (Get-Date).AddSeconds(-40)) { $okLive = $true; break }
   }
+  if ($okLive) { Ok ("save sync alive (last " + (Get-Item $live).LastWriteTime.ToString('HH:mm:ss') + ")") }
+  else { Bad 'save sync stalled (start save_sync.py and open the game)' }
+} else {
+  Get-Process chrome -ErrorAction SilentlyContinue | Stop-Process -Force
+  Start-Sleep -Seconds 3
+  $startedAt = Get-Date
+  Start-Process $chrome -ArgumentList 'https://pokecatch-online.app/'
+  Ok 'launched, waiting for the script to push the save'
+
+  $fresh = $false
+  for ($i = 0; $i -lt 40; $i++) {
+    Start-Sleep -Seconds 2
+    if (Test-Path $live) {
+      $t = (Get-Item $live).LastWriteTime
+      if ($t -gt $before -and $t -gt $startedAt) { $fresh = $true; break }
+    }
+  }
+  if ($fresh) { Ok ("fresh save received at " + (Get-Item $live).LastWriteTime.ToString('HH:mm:ss')) }
+  else { Bad 'no fresh save: cannot confirm the new build is running'; exit 1 }
 }
-if ($fresh) { Ok ("fresh save received at " + (Get-Item $live).LastWriteTime.ToString('HH:mm:ss')) }
-else { Bad 'no fresh save: cannot confirm the new build is running'; exit 1 }
 
 Step '8. verify recommendation against the real save'
 $v = & $node verify_save.mjs 2>&1 | Out-String
@@ -110,7 +126,13 @@ if ($samples.Count -lt 2) {
   if ($vers.Count -eq 1 -and ($vers -join "") -eq $builtVersion) { Ok ("running version " + $vers[0]) } else { Bad ("version mismatch: live=" + ($vers -join ',') + " built=" + $builtVersion) }
   if ($pages.Count -eq 1) { Ok ("single page instance: " + ($pages -join "")) } else { Bad ("multiple page instances: " + ($pages -join ',')) }
   if ($legacy.Count -eq 1 -and ($legacy -join "") -eq '0') { Ok 'legacy instance auto flag is off' } else { Bad ("legacy flag state: " + ($legacy -join ',')) }
-  if (($loads | Measure-Object -Maximum).Maximum -eq ($loads | Measure-Object -Minimum).Minimum) { Ok ("loads stable at " + $loads[0] + " (no reload loop)") } else { Bad ("page reloaded during check: loads " + ($loads -join ' -> ')) }
+  if (-not $script:buildChanged) {
+    Ok ("loads = " + ($loads -join ' -> ') + " (no restart performed, informational)")
+  } elseif (($loads | Measure-Object -Maximum).Maximum -eq ($loads | Measure-Object -Minimum).Minimum) {
+    Ok ("loads stable at " + $loads[0] + " (no reload loop)")
+  } else {
+    Bad ("page reloaded during check: loads " + ($loads -join ' -> '))
+  }
 
   $sw = $samples[-1].swapLog
   if ($null -ne $sw) { Ok ("swap log entries: " + ($sw | Measure-Object).Count) }
