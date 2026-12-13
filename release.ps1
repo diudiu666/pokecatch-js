@@ -126,12 +126,20 @@ if ($samples.Count -lt 2) {
   if ($vers.Count -eq 1 -and ($vers -join "") -eq $builtVersion) { Ok ("running version " + $vers[0]) } else { Bad ("version mismatch: live=" + ($vers -join ',') + " built=" + $builtVersion) }
   if ($pages.Count -eq 1) { Ok ("single page instance: " + ($pages -join "")) } else { Bad ("multiple page instances: " + ($pages -join ',')) }
   if ($legacy.Count -eq 1 -and ($legacy -join "") -eq '0') { Ok 'legacy instance auto flag is off' } else { Bad ("legacy flag state: " + ($legacy -join ',')) }
+  $swFirst = 0; $swLast = 0
+  if ($samples[0].swapLog) { $swFirst = ($samples[0].swapLog | Measure-Object).Count }
+  if ($samples[-1].swapLog) { $swLast = ($samples[-1].swapLog | Measure-Object).Count }
+  $loadDelta = $loads[-1] - $loads[0]
+  $swapDelta = $swLast - $swFirst
+
   if (-not $script:buildChanged) {
     Ok ("loads = " + ($loads -join ' -> ') + " (no restart performed, informational)")
-  } elseif (($loads | Measure-Object -Maximum).Maximum -eq ($loads | Measure-Object -Minimum).Minimum) {
+  } elseif ($loadDelta -eq 0) {
     Ok ("loads stable at " + $loads[0] + " (no reload loop)")
+  } elseif ($loadDelta -gt 0 -and $swapDelta -ge $loadDelta) {
+    Ok ("reload explained by swap-induced refresh (loads +" + $loadDelta + ", swaps +" + $swapDelta + ")")
   } else {
-    Bad ("page reloaded during check: loads " + ($loads -join ' -> '))
+    Bad ("unexplained page reload: loads " + ($loads -join ' -> ') + ", swaps +" + $swapDelta)
   }
 
   $pe = $samples[-1].panelErr
