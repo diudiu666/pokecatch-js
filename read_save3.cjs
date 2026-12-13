@@ -63,7 +63,7 @@ for (const f of fs.readdirSync(dir)) {
 
 if (!best) { console.log('未找到存档'); process.exit(2); }
 
-fs.writeFileSync('D:/workspaces/pokecatch/save.json', JSON.stringify(best.obj), 'utf8');
+fs.writeFileSync('save.json', JSON.stringify(best.obj), 'utf8');
 const s = best.obj;
 console.log('来源:', best.file, '| 记录重构成功, JSON 字符:', best.text.length);
 console.log('v:', s.v, '| 章:', s.adv.chapter, '| unlocked:', s.adv.unlocked);

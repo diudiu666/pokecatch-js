@@ -2,13 +2,16 @@
 用法: python save_sync.py [port]
 """
 import json
+import os
 import sys
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-OUT = r"D:\workspaces\pokecatch\live_save.json"
-LOG = r"D:\workspaces\pokecatch\live_save.log"
-DEBUG = r"D:\workspaces\pokecatch\live_debug.json"
+OUT = os.path.join(_HERE, "live_save.json")
+LOG = os.path.join(_HERE, "live_save.log")
+DEBUG = os.path.join(_HERE, "live_debug.json")
 
 
 class H(BaseHTTPRequestHandler):

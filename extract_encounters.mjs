@@ -1,7 +1,7 @@
 // 从 bundle 里提取全部地区的遭遇表（按 area 键）
 import fs from 'node:fs';
 
-const src = fs.readFileSync('D:/workspaces/pokecatch/app_curl.js', 'utf8');
+const src = fs.readFileSync('app_curl.js', 'utf8');
 const re = /"([a-z0-9:_-]+-area)"\s*:\s*(?=\[)/g;
 
 function parseArray(s, start) {
@@ -49,7 +49,7 @@ for (const k of keys) {
 }
 console.log('按前缀:', JSON.stringify(byPrefix));
 
-fs.writeFileSync('D:/workspaces/pokecatch/encounters_full.json', JSON.stringify(table), 'utf8');
+fs.writeFileSync('encounters_full.json', JSON.stringify(table), 'utf8');
 console.log('已写入 encounters_full.json');
 
 for (const k of ['rse:hoenn-route-124-area', 'celadon-city-area']) {

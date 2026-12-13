@@ -123,5 +123,5 @@ console.log('payload bytes:', json.length);
 console.log('有沿途池的章节:', Object.keys(trashPool).length, '| 含未知职业的章节:', Object.keys(trashUnknown).length);
 const tpl = fs.readFileSync('stage_template.js', 'utf8');
 const out = tpl.replace('/*__DATA__*/', json);
-fs.writeFileSync('D:/workspaces/pokecatch/pokecatch-stage.user.js', out, 'utf8');
+fs.writeFileSync('pokecatch-stage.user.js', out, 'utf8');
 console.log('written:', out.length, 'bytes');
