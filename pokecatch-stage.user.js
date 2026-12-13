@@ -1,7 +1,7 @@
 ﻿// ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.3.4
+// @version      5.3.5
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -621,9 +621,29 @@
     });
   }
 
+  // 游戏自带的「重试」按钮（加载失败时出现）
+  function retryButton() {
+    const btns = [...document.querySelectorAll('button')];
+    return btns.find(b => {
+      const x = (b.textContent || '').trim();
+      if (x !== '重试' && x !== 'Réessayer') return false;
+      return b.offsetParent !== null && !b.disabled;
+    });
+  }
+
+  let lastRetryAt = 0;
+  let navRetries = 0;
+
   function navWatchdog() {
     if (gameLoaded()) {
       try { sessionStorage.removeItem('pcs-nav-tries'); sessionStorage.removeItem('pcs-nav-at'); } catch (e) {}
+      return;
+    }
+    // 优先点游戏自己的「重试」，比整页刷新更快也更温和
+    const rb = retryButton();
+    if (rb && Date.now() - lastRetryAt > 10000) {
+      lastRetryAt = Date.now();
+      try { rb.click(); navRetries++; window.__pcsRetries = navRetries; } catch (e) {}
       return;
     }
     let tries = 0, lastAt = 0;
@@ -872,7 +892,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.3.4';
+  const VERSION = '5.3.5';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
@@ -912,6 +932,7 @@
       const adv = (sv && sv.adv) || {};
       const payload = {
         ver: VERSION,
+        navRetries: (function () { try { return window.__pcsRetries || 0; } catch (e) { return 0; } })(),
         navReloads: (function () { try { return parseInt(localStorage.getItem('pcs-nav-reloads') || '0', 10) || 0; } catch (e) { return 0; } })(),
         cont: (function () { try { return window.__pcsCont || 0; } catch (e) { return 0; } })(),
         panelOk: (function () { try { return !!window.__pcsPanelOk; } catch (e) { return false; } })(),
