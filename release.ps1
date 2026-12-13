@@ -87,7 +87,7 @@ if (-not $script:buildChanged) {
   Get-Process chrome -ErrorAction SilentlyContinue | Stop-Process -Force
   Start-Sleep -Seconds 3
   $startedAt = Get-Date
-  Start-Process $chrome -ArgumentList 'https://pokecatch-online.app/'
+  Start-Process $chrome -ArgumentList 'https://pokecatch-online.app/#pcsdebug'
   Ok 'launched, waiting for the script to push the save'
 
   $fresh = $false
@@ -133,6 +133,13 @@ if ($samples.Count -lt 2) {
   } else {
     Bad ("page reloaded during check: loads " + ($loads -join ' -> '))
   }
+
+  $pe = $samples[-1].panelErr
+  $pok = $samples[-1].panelOk
+  if ($null -ne $pe -and "$pe" -ne '') { Bad ("panel render threw: " + $pe) }
+  elseif ($pok -eq $true) { Ok 'panel render ok (opened and drew)' }
+  elseif ($script:buildChanged) { Bad 'panel did not render after restart (check UI)' }
+  else { Ok 'panel render not exercised in this run (no restart)' }
 
   $sw = $samples[-1].swapLog
   if ($null -ne $sw) { Ok ("swap log entries: " + ($sw | Measure-Object).Count) }

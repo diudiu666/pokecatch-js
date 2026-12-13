@@ -1,7 +1,7 @@
 ﻿// ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.2.0
+// @version      5.2.1
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -648,7 +648,8 @@
       return;
     }
 
-    const { picked, poolSize, openAll, restricted } = recommend(save, fights, chIdx);
+    const rec = recommend(save, fights, chIdx);
+    const { picked, poolSize, openAll, restricted } = rec;
     const cur = (save.team || []).map(u => mons.get(u)).filter(Boolean);
     const curIds = new Set(cur.map(m => m.id));
     const pickIds = new Set(picked.map(p => p.m.id));
@@ -739,18 +740,19 @@
     panel.appendChild(foot);
   }
 
-  btn.onclick = () => {
+  btn.onclick = () => { try {
     if (panel.classList.contains('open')) { panel.classList.remove('open'); return; }
     try { autoTick(true); } catch (e) {}
     render();
     panel.classList.add('open');
+    } catch (e) { window.__pcsErr = String(e && e.message || e); } 
   };
   // 调试：带 #pcsdebug 打开页面时自动展开面板
   if (location.hash.indexOf('pcsdebug') >= 0) {
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.2.0';
+  const VERSION = '5.2.1';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
@@ -790,6 +792,8 @@
       const adv = (sv && sv.adv) || {};
       const payload = {
         ver: VERSION,
+        panelOk: (function () { try { return !!window.__pcsPanelOk; } catch (e) { return false; } })(),
+        panelErr: (function () { try { return window.__pcsErr || null; } catch (e) { return null; } })(),
         legacyFlag: (function () { try { return localStorage.getItem('pcs-auto-apply'); } catch (e) { return null; } })(),
         auto2: (function () { try { return localStorage.getItem('pcs-auto2'); } catch (e) { return null; } })(),
         pageId: (function () { try { return window.__pcsPageId || null; } catch (e) { return null; } })(),
