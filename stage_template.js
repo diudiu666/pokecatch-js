@@ -1,7 +1,7 @@
-﻿// ==UserScript==
+// ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.3.5
+// @version      5.3.6
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -190,7 +190,8 @@
     if (!sp) return { s: 0, se: 0, t: null, worst: 1 };
     const mine = sp[3];                     // hp,atk,def,spa,spd,spe
     const myTypes = sp[1];
-    let off = 0, taken = 0, se = 0, bestT = null, bestV = 0, worst = 0;
+    const myMaxHp = Math.max(1, maxHpOf(sp[3][0], lv, 1, 1));
+    let off = 0, taken = 0, se = 0, bestT = null, bestV = 0, worst = 0, maxHit = 0;
 
     for (const foe of f.foes) {
       const fst = foe.sp[3];
@@ -212,22 +213,29 @@
       if (bm.v > bestV) { bestV = bm.v; bestT = bm.t; }
       // 它打我
       let im = 0;
-      for (const [t, p, isSpec] of foe.sp[2]) {
+      for (const mv of foe.sp[2]) {
+        const t = mv[1], p = mv[2], isSpec = mv[3];
+        if (!p) continue;
         const e = eff(t, myTypes);
-        worst = Math.max(worst, e);
+        if (e >= 2) worst = Math.max(worst, e);
         if (e <= 0) continue;
         const stab = foe.sp[1].includes(t) ? 1.5 : 1;
         const atk = isSpec ? fst[3] : fst[1];
         const def = isSpec ? mine[4] : mine[2];
-        const v = p * e * stab * (atk / Math.max(def, 30)) * (foe.lv / lv) / Math.max(mine[0], 30);
+        const v = p * e * stab * (atk / Math.max(def, 30)) * (foe.lv / lv) / myMaxHp;
         if (v > im) im = v;
       }
-      taken += im * 100;
+      const bossDmg = (cfg && cfg.GYM_DAMAGE) || 1.3;   // 道馆/首领伤害倍率
+      maxHit = Math.max(maxHit, im * bossDmg);
+      taken += im * bossDmg * 100;
     }
 
     const n = f.foes.length || 1;
-    const s = off / n - 0.35 * (taken / n);
-    return { s: +s.toFixed(1), se, t: bestT, worst: worst || 1 };
+    let s = off / n - 0.35 * (taken / n);
+    // 会被一击打死的，输出再高也不能上
+    if (maxHit >= 1) s *= 0.15;
+    else if (maxHit >= 0.6) s *= 0.6;
+    return { s: +s.toFixed(1), se, t: bestT, worst: worst || 1, maxHit: +maxHit.toFixed(2) };
   }
 
   // 游戏规则：来自某地区的精灵只能在同地区上场；该地区联盟通关后，所有地区都能上场
@@ -892,7 +900,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.3.5';
+  const VERSION = '5.3.6';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
@@ -967,6 +975,8 @@
   setTimeout(autoTick, 6000);
   setInterval(autoTick, 12000);
 })();
+
+
 
 
 
