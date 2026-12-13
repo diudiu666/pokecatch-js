@@ -87,7 +87,7 @@ if (-not $script:buildChanged) {
   Get-Process chrome -ErrorAction SilentlyContinue | Stop-Process -Force
   Start-Sleep -Seconds 3
   $startedAt = Get-Date
-  Start-Process $chrome -ArgumentList 'https://pokecatch-online.app/#pcsdebug'
+  Start-Process $chrome -ArgumentList 'https://pokecatch-online.app/'
   Ok 'launched, waiting for the script to push the save'
 
   $fresh = $false
