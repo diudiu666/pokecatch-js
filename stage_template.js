@@ -1,7 +1,7 @@
 ﻿// ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.2.3
+// @version      5.2.4
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -751,7 +751,8 @@
   setTimeout(function () {
     try {
       window.__pcsSelfTest = true;
-      if (!panel.classList.contains('open')) { render(); panel.classList.remove('open'); }
+      if (!panel.classList.contains('open')) { render(); window.__pcsPanelOk = true; panel.classList.remove('open'); }
+      else { window.__pcsPanelOk = true; }
     } catch (e) { window.__pcsErr = String(e && e.message || e); }
   }, 2500);
 
@@ -760,7 +761,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.2.3';
+  const VERSION = '5.2.4';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
@@ -832,6 +833,7 @@
   setTimeout(autoTick, 6000);
   setInterval(autoTick, 12000);
 })();
+
 
 
 
