@@ -1,7 +1,7 @@
 ﻿// ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.3.2
+// @version      5.3.3
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -579,14 +579,31 @@
     applyTeam(want);
   }
 
+  // 自动点「继续」：每章结束/失败后需要点一下才会进下一章，这里长期驻留
+  let contClicks = 0;
+  let contLastAt = 0;
+  const CONT_WORDS = ['继续', 'Continuer', '继续游戏'];
+
+  function autoContinueOnce() {
+    const now = Date.now();
+    if (now - contLastAt < 800) return;              // 防连点
+    const btns = [...document.querySelectorAll('button')];
+    const btn = btns.find(b => {
+      const txt = (b.textContent || '').trim();
+      if (!CONT_WORDS.includes(txt)) return false;
+      if (b.disabled) return false;
+      if (b.offsetParent === null) return false;     // 不可见
+      const r = b.getBoundingClientRect();
+      return r.width > 40 && r.height > 16;          // 排除隐藏/占位
+    });
+    if (!btn) return;
+    contLastAt = now;
+    try { btn.click(); contClicks++; window.__pcsCont = contClicks; } catch (e) {}
+  }
+
   function autoContinue() {
-    let tries = 0;
-    const timer = setInterval(() => {
-      if (++tries > 150) { clearInterval(timer); return; }
-      const btn = document.querySelector('button.ti-go') ||
-        [...document.querySelectorAll('button')].find(b => (b.textContent || '').trim() === '继续');
-      if (btn && btn.offsetParent !== null) { clearInterval(timer); btn.click(); }
-    }, 600);
+    autoContinueOnce();
+    setInterval(autoContinueOnce, 1000);
   }
 
   // ---------- 样式 ----------
@@ -791,6 +808,7 @@
     tgl.style.cssText = 'margin-left:10px;cursor:pointer;text-decoration:underline dotted';
     tgl.onclick = () => { localStorage.setItem(AUTO_KEY, autoOn() ? '0' : '1'); render(); };
     foot.appendChild(tgl);
+    foot.appendChild(el('span', 'pcs-note', '　自动继续：已点 ' + (window.__pcsCont || 0) + ' 次'));
     panel.appendChild(foot);
   }
 
@@ -815,7 +833,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.3.2';
+  const VERSION = '5.3.3';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
@@ -855,6 +873,7 @@
       const adv = (sv && sv.adv) || {};
       const payload = {
         ver: VERSION,
+        cont: (function () { try { return window.__pcsCont || 0; } catch (e) { return 0; } })(),
         panelOk: (function () { try { return !!window.__pcsPanelOk; } catch (e) { return false; } })(),
         panelErr: (function () { try { return window.__pcsErr || null; } catch (e) { return null; } })(),
         legacyFlag: (function () { try { return localStorage.getItem('pcs-auto-apply'); } catch (e) { return null; } })(),
