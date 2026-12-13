@@ -125,8 +125,17 @@ if ($LASTEXITCODE -eq 0) {
   if ($LASTEXITCODE -eq 0) { Ok ("committed: " + (& git log --oneline -1)) } else { Bad 'git commit failed' }
 }
 
-& git push 2>&1 | Out-Null
-if ($LASTEXITCODE -eq 0) { Ok 'pushed to origin' } else { Bad 'git push failed (check network/credentials)' }
+# 网络不稳时重试；并用 HTTP/1.1 + 大 postBuffer（大文件推送更稳）
+& git config http.postBuffer 524288000 2>$null | Out-Null
+& git config http.version HTTP/1.1 2>$null | Out-Null
+$pushed = $false
+for ($try = 1; $try -le 5; $try++) {
+  & git push 2>&1 | Out-Null
+  if ($LASTEXITCODE -eq 0) { $pushed = $true; Ok ("pushed to origin (attempt " + $try + ")"); break }
+  Write-Host ("  [RETRY] push attempt " + $try + " failed, waiting...") -ForegroundColor Yellow
+  Start-Sleep -Seconds (5 * $try)
+}
+if (-not $pushed) { Bad 'git push failed after 5 attempts (network or credentials)' }
 
 $localSha = (& git rev-parse HEAD).Trim()
 $remoteLine = & git ls-remote --heads origin main 2>&1
