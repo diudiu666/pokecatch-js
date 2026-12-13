@@ -10,3 +10,9 @@ app_curl.js
 
 # 本机代理工具，不提交
 clash_node.cjs
+
+push_github.cjs
+
+# 旧的代理调试脚本，与本项目无关
+clash.mjs
+clash_out.txt
