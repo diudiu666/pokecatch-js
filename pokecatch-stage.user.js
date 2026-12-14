@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.10.0
+// @version      5.11.0
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -220,13 +220,20 @@
     const lv = Math.max(5, c.ace || c.cap || 50);
     const seen = new Map();
     for (const s2 of samples) for (const id of s2.ids) if (species[id]) seen.set(id, (seen.get(id) || 0) + 1);
-    const foes = [...seen.entries()].sort((x, y) => y[1] - x[1]).slice(0, 6)
-      .map(e => ({ id: e[0], lv: lv, sp: species[e[0]] }));
+    const ranked = [...seen.entries()].sort((x, y) => y[1] - x[1]);
+    const foes = ranked.slice(0, 6).map(e => ({ id: e[0], lv: lv, sp: species[e[0]] }));
     if (!foes.length) return null;
     const tw = trashWeight(save, chIdx);
+    // 主流属性：按「出现次数」加权，认出这条路真正在打什么
+    const total = ranked.reduce((x, e) => x + e[1], 0) || 1;
+    const typeW = new Map();
+    for (const [id, n] of ranked) for (const t of (species[id] ? species[id][1] : [])) typeW.set(t, (typeW.get(t) || 0) + n / total);
+    let domType = null, domW = 0;
+    for (const [t, w] of typeW) if (w > domW) { domW = w; domType = t; }
     return {
       i: chIdx, name: '沿途实测（最近 ' + samples.length + ' 场）', who: '',
       cap: c.cap || 100, r: c.r, foes: foes, w: tw.w, trash: true, why: tw.why,
+      domType: domType, domShare: domW,
     };
   }
 
@@ -240,9 +247,18 @@
     const foes = mix.slice(0, 6).map(e => ({ id: e[0], lv: lv, sp: species[e[0]] })).filter(f => f.sp);
     if (!foes.length) return null;
     const tw = trashWeight(save, chIdx);
+    // 这一路「主流属性」：用来重罚被整条路线克制的精灵（比如水区带岩石/地面就是送）
+    const typeW = new Map();
+    for (const e of mix) {
+      const p = e[1] || 0;
+      for (const t of (species[e[0]] ? species[e[0]][1] : [])) typeW.set(t, (typeW.get(t) || 0) + p);
+    }
+    let domType = null, domW = 0;
+    for (const [t, w] of typeW) if (w > domW) { domW = w; domType = t; }
     return {
       i: chIdx, name: '沿途模型（' + (RN[chIdx] || '?') + ' 场）', who: '', cap: c.cap || 100, r: c.r,
       foes: foes, w: tw.w, trash: true, why: tw.why, model: true,
+      domType: domType, domShare: domW,
     };
   }
 
@@ -285,7 +301,10 @@
     if (live && live.legend) return [Object.assign({}, live, { w: 1 })];
     const boss = live ? [live] : buildFights(chIdx);
     const out = boss.map(f => ({ ...f, w: 1 }));
-    const tf = routeModelFight(save, chIdx) || routeFightFromSamples(save, chIdx) || trashFight(save, chIdx);
+    // 沿途目标优先级：真实样本（≥3 场，最贴近实际）> 完整模型 > 旧池子
+    const samples = routeSamples(chIdx);
+    const tf = (samples.length >= 3 ? routeFightFromSamples(save, chIdx) : null) ||
+               routeModelFight(save, chIdx) || routeFightFromSamples(save, chIdx) || trashFight(save, chIdx);
     if (tf) out.push(tf);
     const lt = liveTrashFight(save, chIdx);
     // 当前这一场只做展示：单场对手每场都不同，参与打分会让推荐来回跳
@@ -379,6 +398,9 @@
 
     const n = f.foes.length || 1;
     const legendFight = !!f.legend;
+    const trashFight = !!f.trash;
+    // 沿途战：掉血就是失败（不能换人、不能回血），所以承伤权重比首领战高得多
+    const takenWeight = legendFight ? 0.05 : (trashFight ? 0.75 : 0.35);
     if (legendFight) {
       const st = strikeStatus(id, lv, ban);
       if (st) {
@@ -388,7 +410,13 @@
         return { s: +sc.toFixed(1), se, t: bestT, worst: worst || 1, maxHit: +maxHit.toFixed(2), strike: st.status };
       }
     }
-    let s = off / n - (legendFight ? 0.05 : 0.35) * (taken / n);
+    let s = off / n - takenWeight * (taken / n);
+    // 被「这一路的主流属性」克制：直接重罚（水区带岩石/地面这种就是送人头）
+    if (trashFight && f.domType) {
+      const dm = eff(f.domType, myTypes);
+      if (dm >= 4) s *= 0.15;
+      else if (dm >= 2) s *= 0.5;
+    }
     // 会被一击打死的，输出再高也不能上（传说战是 DPS 赛跑，不套这条）
     if (!legendFight) {
       if (maxHit >= 1) s *= 0.15;
@@ -459,7 +487,7 @@
     let best = picked;
     let bestScore = obj(picked);
     let surv = survivalOf(teamOf(picked), chIdx, need + 2).fought;
-    if (surv < need) {
+    if (surv < need + 1) {
       for (let pass = 0; pass < 2 && surv < need; pass++) {
         for (let k = 0; k < best.length; k++) {
           for (const cand of scored) {
@@ -1127,17 +1155,17 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.10.0') n.remove();
+      if (n.dataset.pcsV !== '5.11.0') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.10.0';
+  btn.dataset.pcsV = '5.11.0';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.10.0';
+  panel.dataset.pcsV = '5.11.0';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
@@ -1267,6 +1295,23 @@
     // 游戏的 learnAll 自带「同属性只保留威力递增」的精简，用不着我们写 ban
     panel.appendChild(el('div', 'pcs-note', '招式无需禁用：游戏同属性只保留威力递增的招，已被它自己精简掉了'));
 
+    // 队伍血量：血量是带进下一场的，残血就是打不过的直接原因
+    let hpNow = 0, hpMax = 0, koN = 0;
+    for (const p of picked) {
+      const mx = maxHpOf(species[p.m.id][3][0], p.m.level, statMult(p.m), 1);
+      hpMax += mx;
+      const cur = (typeof p.m.hp === 'number') ? p.m.hp : mx;
+      hpNow += Math.max(0, Math.min(mx, cur));
+      if (cur <= 0) koN++;
+    }
+    if (hpMax > 0) {
+      const pct = Math.round(hpNow / hpMax * 100);
+      const bad = pct < 60 || koN > 0;
+      panel.appendChild(el('div', bad ? 'pcs-swap pcs-bad' : 'pcs-note',
+        '队伍血量 ' + pct + '%（' + hpNow + '/' + hpMax + '）' + (koN ? ' · 已倒下 ' + koN + ' 只' : '') +
+        (bad ? ' · 先去回复点补满再打' : '')));
+    }
+
     const bar = el('div', 'pcs-bar');
     if (picked.length === 6 && changed) {
       const apply = el('button', 'pcs-apply', '应用并刷新');
@@ -1381,7 +1426,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.10.0';
+  const VERSION = '5.11.0';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
