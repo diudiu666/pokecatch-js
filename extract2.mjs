@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import { readLiteral } from './lib.mjs';
 
 const src = fs.readFileSync('D:/workspaces/pokecatch/app_curl.js', 'utf8');
@@ -25,7 +25,7 @@ function evalTable(lit) {
     try {
       return new Function('S', body)(scope);
     } catch (e) {
-      const mm = /^(\w+) is not defined$/.exec(e.message);
+      const mm = /^([\w$]+) is not defined$/.exec(e.message);
       if (!mm) throw e;
       const name = mm[1];
       if (name in scope) throw e;
@@ -62,3 +62,4 @@ for (const name of names) {
 fs.writeFileSync('D:/workspaces/pokecatch/data.json', JSON.stringify(out));
 fs.writeFileSync('D:/workspaces/pokecatch/story.json', JSON.stringify(out.STORY));
 console.log('STORY keys:', out.STORY ? Object.keys(out.STORY).join(',') : 'none');
+
