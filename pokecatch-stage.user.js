@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.4.0
+// @version      5.4.1
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -671,12 +671,20 @@
       lastDecide = info + ' → 新增阵亡不足 2 次，先不换';
       return;
     }
+    if (Date.now() - lastUserAt < 15000) { lastDecide = info + ' → 你正在操作，稍后再换阵'; return; }
     if (dry) { lastDecide = info + ' → 条件满足，下次检查换阵'; return; }
     try { localStorage.setItem('pcs-swaps', String((parseInt(localStorage.getItem('pcs-swaps') || '0', 10) || 0) + 1)); } catch (e) {}
     saveState({ swapped: true, want: setOf(want) });
     lastDecide = info + ' → 执行换阵';
     applyTeam(want);
   }
+
+  // 用户最近一次操作（点/键/滚轮）：自动动作（点继续、换阵刷新）遇到用户操作时要让路
+  let lastUserAt = 0;
+  try {
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t =>
+      window.addEventListener(t, () => { lastUserAt = Date.now(); }, { passive: true, capture: true }));
+  } catch (e) {}
 
   // 自动点「继续」：每章结束/失败后需要点一下才会进下一章，这里长期驻留
   let contClicks = 0;
@@ -686,12 +694,16 @@
   function autoContinueOnce() {
     const now = Date.now();
     if (now - contLastAt < 800) return;              // 防连点
+    if (now - lastUserAt < 8000) return;             // 你刚点过东西，别抢你的操作
     const btns = [...document.querySelectorAll('button')];
     const btn = btns.find(b => {
       const txt = (b.textContent || '').trim();
       if (!CONT_WORDS.includes(txt)) return false;
       if (b.disabled) return false;
       if (b.offsetParent === null) return false;     // 不可见
+      // 进度/章节地图上的「继续」不是过场按钮，点了会把你从进度页踢回冒险
+      if (b.hasAttribute('data-go') || b.classList.contains('mp-go')) return false;
+      try { if (b.closest('.mp-act,.mp-list,.mp-wrap,#map,.map-panel')) return false; } catch (e) {}
       const r = b.getBoundingClientRect();
       return r.width > 40 && r.height > 16;          // 排除隐藏/占位
     });
@@ -811,17 +823,17 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.4.0') n.remove();
+      if (n.dataset.pcsV !== '5.4.1') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.4.0';
+  btn.dataset.pcsV = '5.4.1';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.4.0';
+  panel.dataset.pcsV = '5.4.1';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
@@ -963,7 +975,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.4.0';
+  const VERSION = '5.4.1';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}

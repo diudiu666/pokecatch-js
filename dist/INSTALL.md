@@ -50,6 +50,7 @@ node read_save3.cjs     # 生成 save.json
 | 右下角没有「换阵」 | 确认加载的是解压目录（不是 zip），且 `pcs.user.js` 在目录里 |
 | 面板里出现两个按钮 | 篡改猴里还存着旧脚本，删掉它，或让新版自动清理（每 2 秒） |
 | `verify_save.mjs` 说没有 live_save.json | 先启动 `save_sync.py`，再打开游戏等 20 秒 |
+| 点「进度」后被自动弹回冒险 | v5.4.1 起已修：以前的自动「继续」会误点进度页那个大红按钮；现在只点过场/标题页的继续，且你操作后 8 秒内不动手 |
 | 重启后 `live_save.json` 不再更新 | 跑 `autostart\status-save-sync.ps1` 看任务/端口；没注册就跑 `install-save-sync.ps1`，端口被旧实例占用就先 `uninstall-save-sync.ps1` |
 
 ## 关于篡改猴
