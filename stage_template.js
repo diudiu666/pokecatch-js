@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.7.1
+// @version      5.8.0
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -489,46 +489,90 @@
     return { picked: best, poolSize: scored.length, openAll, restricted: box !== all, survival: surv, need, wantStatus };
   }
 
-  // ---------- 方案锁定 ----------
-  // 推荐只在「换章 / 又阵亡 3 次 / 超过 10 分钟 / 成员不在了」时重算，
-  // 这样既跟着当前对手调整，又不会因为每场小怪不同而反复提示换阵
-  const REC_KEY = 'pcs-rec';
-  const REC_TTL = 600000;
+  // ---------- 方案锁定（粘性）----------
+  // 只在「换章 / 锁定成员不在了 / 新方案明显更好(≥10%) / 锁定方案续航崩了」时才换，
+  // 手动点「重新计算」可强制重算。目的：一套阵容定住，不再反反复复。
+  const PIN_KEY = 'pcs-pin';
+  const PIN_GAIN = 1.10;          // 新方案要比锁定方案好 10% 以上才换
+  const PIN_HOLD = 600000;        // 定下方案后 10 分钟内不再改（给沿途样本攒够的时间）
+  function teamValue(save, fights, uids) {
+    const mons = new Map((save.mons || []).map(m => [m.uid, m]));
+    const sel = uids.map(u => mons.get(u)).filter(Boolean)
+      .map(m => ({ m, per: fights.map(f => scoreOf(m.id, m.level, f, m.ban)) }));
+    let sum = 0;
+    for (let i = 0; i < fights.length; i++) {
+      const ss = sel.map(x => x.per[i].s).sort((a, b) => b - a);
+      const w = [1, 0.7, 0.5, 0.35, 0.22, 0.12];
+      const fw = (typeof fights[i].w === 'number') ? fights[i].w : 1;
+      for (let k = 0; k < w.length; k++) sum += (ss[k] || 0) * w[k] * fw;
+    }
+    return sum;
+  }
   function packPicked(save, fights, uids) {
     const mons = save.mons || [];
     return uids.map(u => mons.filter(m => m.uid === u)[0]).filter(Boolean)
       .map(m => ({ m, per: fights.map(f => scoreOf(m.id, m.level, f, m.ban)) }));
   }
-  function getRec(save, fights, chIdx, force) {
-    const adv = save.adv || {};
-    const loss = (adv.deaths || {})[adv.chapter] || 0;
-    const mobj = new Map((save.mons || []).map(m => [m.uid, m]));
-    let c = null;
-    try { c = JSON.parse(localStorage.getItem(REC_KEY) || 'null'); } catch (e) {}
-    const okCache = !force && c && c.v === VERSION && Array.isArray(c.want) && c.want.length === 6 && c.ch === chIdx
-      && (loss - (c.loss || 0)) < 3 && (Date.now() - (c.at || 0)) < REC_TTL
-      && c.want.every(u => mobj.has(u));
-    if (okCache) {
-      const need = Math.max(1, ((needFights && needFights[chIdx]) || {}).need || 1);
-      let surv = 0;
-      try {
-        surv = survivalOf(c.want.map(u => ({ id: mobj.get(u).id, level: mobj.get(u).level, ban: mobj.get(u).ban })), chIdx, need + 2).fought;
-      } catch (e) {}
-      return {
-        picked: packPicked(save, fights, c.want), poolSize: c.poolSize || 0,
-        openAll: !!c.openAll, restricted: !!c.restricted, survival: surv, need,
-        wantStatus: c.wantStatus || null, cached: true, cachedAt: c.at || 0,
-      };
-    }
-    const r = recommend(save, fights, chIdx);
+  function readPin() {
     try {
-      localStorage.setItem(REC_KEY, JSON.stringify({
-        v: VERSION, want: r.picked.map(p => p.m.uid), at: Date.now(), ch: chIdx, loss,
-        poolSize: r.poolSize, openAll: r.openAll, restricted: r.restricted, wantStatus: r.wantStatus,
-      }));
+      const p = JSON.parse(localStorage.getItem(PIN_KEY) || 'null');
+      return p && Array.isArray(p.want) && p.want.length === 6 ? p : null;
+    } catch (e) { return null; }
+  }
+  function writePin(uids, chIdx, val) {
+    try {
+      localStorage.setItem(PIN_KEY, JSON.stringify({ v: VERSION, want: uids.slice(), ch: chIdx, at: Date.now(), val: val }));
     } catch (e) {}
-    r.cached = false;
-    return r;
+  }
+  function pinRec(save, fights, chIdx, pin, forceNote) {
+    const need = Math.max(1, ((needFights && needFights[chIdx]) || {}).need || 1);
+    let surv = 0;
+    try {
+      const mobj = new Map((save.mons || []).map(m => [m.uid, m]));
+      surv = survivalOf(pin.want.map(u => ({ id: mobj.get(u).id, level: mobj.get(u).level, ban: mobj.get(u).ban })), chIdx, need + 2).fought;
+    } catch (e) {}
+    return {
+      picked: packPicked(save, fights, pin.want), poolSize: 0, openAll: false, restricted: false,
+      survival: surv, need: need, wantStatus: pin.wantStatus || null, cached: true,
+      pinned: true, pinAt: pin.at || 0, pinNote: forceNote || '',
+    };
+  }
+  function getRec(save, fights, chIdx, force) {
+    const cand = recommend(save, fights, chIdx);
+    const candUids = cand.picked.map(p => p.m.uid);
+    const mons = new Map((save.mons || []).map(m => [m.uid, m]));
+    const pin = readPin();
+    const pinOk = pin && pin.want.every(u => mons.has(u));
+    if (force || !pinOk || pin.ch !== chIdx) {
+      const v = teamValue(save, fights, candUids);
+      writePin(candUids, chIdx, v);
+      cand.cached = false; cand.pinned = false;
+      return cand;
+    }
+    // 刚定下的 10 分钟内不再改（否则沿途样本还在涨，会连着换几次）
+    if (!force && (Date.now() - (pin.at || 0)) < PIN_HOLD) {
+      return pinRec(save, fights, chIdx, pin,
+        '锁定中（' + Math.max(0, Math.round((PIN_HOLD - (Date.now() - (pin.at || 0))) / 60000)) + ' 分钟后才考虑重算）');
+    }
+    // 锁定方案还在：只有明显更好、或锁定方案续航已经不达标时才换
+    const pinVal = teamValue(save, fights, pin.want);
+    const candVal = teamValue(save, fights, candUids);
+    let why = '';
+    let take = false;
+    if (candVal > pinVal * PIN_GAIN) { take = true; why = '新方案好 ' + Math.round((candVal / Math.max(pinVal, 0.001) - 1) * 100) + '%'; }
+    if (!take) {
+      try {
+        const need = Math.max(1, ((needFights && needFights[chIdx]) || {}).need || 1);
+        const sv = survivalOf(pin.want.map(u => ({ id: mons.get(u).id, level: mons.get(u).level, ban: mons.get(u).ban })), chIdx, need + 2).fought;
+        if (sv < need && typeof cand.survival === 'number' && cand.survival > sv) { take = true; why = '锁定方案续航 ' + sv + '/' + need + ' 不达标'; }
+      } catch (e) {}
+    }
+    if (take) {
+      writePin(candUids, chIdx, candVal);
+      cand.cached = false; cand.pinned = false; cand.pinNote = why;
+      return cand;
+    }
+    return pinRec(save, fights, chIdx, pin, '锁定中（新方案只高 ' + Math.round((candVal / Math.max(pinVal, 0.001) - 1) * 100) + '%，不够 ' + Math.round((PIN_GAIN - 1) * 100) + '%）');
   }
 
   // ---------- 续航：无回复连打，能撑过几场 ----------
@@ -923,6 +967,7 @@
     try {
       localStorage.setItem(SWAP_AT_KEY, String(now));
       localStorage.setItem(SWAP_WANT_KEY, setOf(want));
+      writePin(want, chIdx, 0);
     } catch (e) {}
     try { localStorage.setItem('pcs-swaps', String((parseInt(localStorage.getItem('pcs-swaps') || '0', 10) || 0) + 1)); } catch (e) {}
     saveState({ swapped: true, want: setOf(want) });
@@ -1074,17 +1119,17 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.7.1') n.remove();
+      if (n.dataset.pcsV !== '5.8.0') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.7.1';
+  btn.dataset.pcsV = '5.8.0';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.7.1';
+  panel.dataset.pcsV = '5.8.0';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
@@ -1255,8 +1300,8 @@
     panel.appendChild(s1);
 
     const s2 = el('div', 'pcs-sec');
-    s2.appendChild(el('div', 'pcs-note', '候选 ' + rec.poolSize + ' 只（' + (rec.restricted ? '仅本地区' : '全地区') + '）' +
-      (rec.cached ? ' · 方案锁定中（阵亡 +3 / 换章 / 10 分钟后自动重算，或点「重新计算」）' : '')));
+    s2.appendChild(el('div', 'pcs-note', (rec.pinned ? (rec.pinNote || '方案锁定中') : '新方案（刚重算）') +
+      ' · 换章 / 锁定成员不在 / 新方案好 10% 以上 / 续航不达标 才换 · 可点「重新计算」强制'));
     if (legendFight && legendRace) {
       s2.appendChild(el('div', 'pcs-note',
         '实测：输出 ' + Math.round(legendRace.dps) + '/回合，承伤 ' + Math.round(legendRace.inc) +
@@ -1287,7 +1332,7 @@
     if (!legendFight && wr < 60) s2.appendChild(el('div', 'pcs-note pcs-warn', '首领打不过：换个属性克制的队伍'));
     if (!legendFight && sv < nd) s2.appendChild(el('div', 'pcs-note pcs-bad', '沿途会掉：可连打 ' + sv + ' 场 < 需 ' + nd + ' 场'));
     const re = el('button', 'pcs-mini', '重新计算');
-    re.onclick = () => { try { localStorage.removeItem(REC_KEY); } catch (e) {} safeRender(); };
+    re.onclick = () => { try { localStorage.removeItem(PIN_KEY); } catch (e) {} safeRender(); };
     s2.appendChild(re);
     panel.appendChild(s2);
   }
@@ -1318,7 +1363,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.7.1';
+  const VERSION = '5.8.0';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
@@ -1378,6 +1423,9 @@
         deaths: (adv.deaths || {})[adv.chapter] || 0,
         battle: adv.battle ? { kind: adv.battle.kind, trainer: adv.battle.trainer } : null,
         last: (function () { try { return JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch (e) { return null; } })(),
+        pin: (function () { try { return JSON.parse(localStorage.getItem(PIN_KEY) || 'null'); } catch (e) { return null; } })(),
+        routeN: (function () { try { const a = JSON.parse(localStorage.getItem('pcs-route') || '{}'); const k = Object.keys(a)[0]; return k ? a[k].length : 0; } catch (e) { return 0; } })(),
+        lastSwapAt: (function () { try { return parseInt(localStorage.getItem(SWAP_AT_KEY) || '0', 10) || 0; } catch (e) { return 0; } })(),
         decide: lastDecide || '',
         want: (function () { try { return JSON.parse(localStorage.getItem(LAST_KEY) || '{}').want || ''; } catch (e) { return ''; } })(),
         auto: (function () { try { return localStorage.getItem('pcs-auto2'); } catch (e) { return null; } })(),
