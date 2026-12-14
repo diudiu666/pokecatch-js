@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.6.1
+// @version      5.7.0
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -224,8 +224,8 @@
     const tf = trashFight(save, chIdx);
     if (tf) out.push(tf);
     const lt = liveTrashFight(save, chIdx);
-    // 只在展示里用（w=0）：当前正在打的普通训练家每场都不同，参与打分会让推荐来回抖
-    if (lt && (!tf || tf.foes.map(x => x.id).join() !== lt.foes.map(x => x.id).join())) out.push(Object.assign({}, lt, { w: 0 }));
+    // 当前对手也参与打分（打小怪要靠它），抖动由 getRec 的「锁定方案」解决
+    if (lt && (!tf || tf.foes.map(x => x.id).join() !== lt.foes.map(x => x.id).join())) out.push(lt);
     return out;
   }
 
@@ -440,6 +440,48 @@
       }
     }
     return { picked: best, poolSize: scored.length, openAll, restricted: box !== all, survival: surv, need, wantStatus };
+  }
+
+  // ---------- 方案锁定 ----------
+  // 推荐只在「换章 / 又阵亡 3 次 / 超过 10 分钟 / 成员不在了」时重算，
+  // 这样既跟着当前对手调整，又不会因为每场小怪不同而反复提示换阵
+  const REC_KEY = 'pcs-rec';
+  const REC_TTL = 600000;
+  function packPicked(save, fights, uids) {
+    const mons = save.mons || [];
+    return uids.map(u => mons.filter(m => m.uid === u)[0]).filter(Boolean)
+      .map(m => ({ m, per: fights.map(f => scoreOf(m.id, m.level, f, m.ban)) }));
+  }
+  function getRec(save, fights, chIdx, force) {
+    const adv = save.adv || {};
+    const loss = (adv.deaths || {})[adv.chapter] || 0;
+    const mobj = new Map((save.mons || []).map(m => [m.uid, m]));
+    let c = null;
+    try { c = JSON.parse(localStorage.getItem(REC_KEY) || 'null'); } catch (e) {}
+    const okCache = !force && c && Array.isArray(c.want) && c.want.length === 6 && c.ch === chIdx
+      && (loss - (c.loss || 0)) < 3 && (Date.now() - (c.at || 0)) < REC_TTL
+      && c.want.every(u => mobj.has(u));
+    if (okCache) {
+      const need = Math.max(1, ((needFights && needFights[chIdx]) || {}).need || 1);
+      let surv = 0;
+      try {
+        surv = survivalOf(c.want.map(u => ({ id: mobj.get(u).id, level: mobj.get(u).level, ban: mobj.get(u).ban })), chIdx, need + 2).fought;
+      } catch (e) {}
+      return {
+        picked: packPicked(save, fights, c.want), poolSize: c.poolSize || 0,
+        openAll: !!c.openAll, restricted: !!c.restricted, survival: surv, need,
+        wantStatus: c.wantStatus || null, cached: true, cachedAt: c.at || 0,
+      };
+    }
+    const r = recommend(save, fights, chIdx);
+    try {
+      localStorage.setItem(REC_KEY, JSON.stringify({
+        want: r.picked.map(p => p.m.uid), at: Date.now(), ch: chIdx, loss,
+        poolSize: r.poolSize, openAll: r.openAll, restricted: r.restricted, wantStatus: r.wantStatus,
+      }));
+    } catch (e) {}
+    r.cached = false;
+    return r;
   }
 
   // ---------- 续航：无回复连打，能撑过几场 ----------
@@ -789,7 +831,7 @@
       lastDecide = info + ' → 传说战不自动换阵（看面板建议，手动点应用）';
       return;
     }
-    const { picked } = recommend(save, fights);
+    const { picked } = getRec(save, fights, chIdx);
     const want = picked.map(p => p.m.uid);
     if (want.length < 6) { lastDecide = info + ' → 不足 6 只，不换'; return; }
 
@@ -984,17 +1026,17 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.6.1') n.remove();
+      if (n.dataset.pcsV !== '5.7.0') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.6.1';
+  btn.dataset.pcsV = '5.7.0';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.6.1';
+  panel.dataset.pcsV = '5.7.0';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
@@ -1052,7 +1094,7 @@
 
     if (!fights.length) { panel.appendChild(el('div', 'pcs-sec pcs-note', '路线关，无固定对手')); return; }
 
-    const rec = recommend(save, fights, chIdx);
+    const rec = getRec(save, fights, chIdx);
     const picked = rec.picked || [];
     const wr = winRate(picked.map(p => ({ id: p.m.id, level: p.m.level, ban: p.m.ban })), fights[0], save);
     const sv = typeof rec.survival === 'number' ? rec.survival : 0;
@@ -1164,7 +1206,8 @@
     panel.appendChild(s1);
 
     const s2 = el('div', 'pcs-sec');
-    s2.appendChild(el('div', 'pcs-note', '候选 ' + rec.poolSize + ' 只（' + (rec.restricted ? '仅本地区' : '全地区') + '）'));
+    s2.appendChild(el('div', 'pcs-note', '候选 ' + rec.poolSize + ' 只（' + (rec.restricted ? '仅本地区' : '全地区') + '）' +
+      (rec.cached ? ' · 方案锁定中（阵亡 +3 / 换章 / 10 分钟后自动重算，或点「重新计算」）' : '')));
     if (legendFight && legendRace) {
       s2.appendChild(el('div', 'pcs-note',
         '实测：输出 ' + Math.round(legendRace.dps) + '/回合，承伤 ' + Math.round(legendRace.inc) +
@@ -1195,7 +1238,7 @@
     if (!legendFight && wr < 60) s2.appendChild(el('div', 'pcs-note pcs-warn', '首领打不过：换个属性克制的队伍'));
     if (!legendFight && sv < nd) s2.appendChild(el('div', 'pcs-note pcs-bad', '沿途会掉：可连打 ' + sv + ' 场 < 需 ' + nd + ' 场'));
     const re = el('button', 'pcs-mini', '重新计算');
-    re.onclick = safeRender;
+    re.onclick = () => { try { localStorage.removeItem(REC_KEY); } catch (e) {} safeRender(); };
     s2.appendChild(re);
     panel.appendChild(s2);
   }
@@ -1226,7 +1269,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.6.1';
+  const VERSION = '5.7.0';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
