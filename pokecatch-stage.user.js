@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.5.3
+// @version      5.6.0
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -224,7 +224,8 @@
     const tf = trashFight(save, chIdx);
     if (tf) out.push(tf);
     const lt = liveTrashFight(save, chIdx);
-    if (lt && (!tf || tf.foes.map(x => x.id).join() !== lt.foes.map(x => x.id).join())) out.push(lt);
+    // 只在展示里用（w=0）：当前正在打的普通训练家每场都不同，参与打分会让推荐来回抖
+    if (lt && (!tf || tf.foes.map(x => x.id).join() !== lt.foes.map(x => x.id).join())) out.push(Object.assign({}, lt, { w: 0 }));
     return out;
   }
 
@@ -686,6 +687,8 @@
   // ---------- 写入 / 自动 ----------
   const AUTO_KEY = 'pcs-auto2';
   const LAST_KEY = 'pcs-last-apply';
+  const SWAP_AT_KEY = 'pcs-last-swap-at';      // 最近一次真正换阵的时间（不受其它分支覆盖）
+  const SWAP_WANT_KEY = 'pcs-last-swap-want';  // 最近一次换上去的目标阵容
   const autoOn = () => {
     const v = localStorage.getItem(AUTO_KEY);
     return v === null ? true : v === '1';
@@ -799,11 +802,26 @@
       return;
     }
     // 这套目标之前换过就不再换，避免同一套阵容反复刷新
+    const lastSwapWant = localStorage.getItem(SWAP_WANT_KEY) || '';
     if (st && st.want === setOf(want)) {
       saveState({ swapped: false, want: st.want });
       lastDecide = info + ' → 这套目标此前已换过，不再重复';
       return;
     }
+    if (lastSwapWant && lastSwapWant === setOf(want)) {
+      lastDecide = info + ' → 这套阵容上次已经换上了，不重复换';
+      return;
+    }
+    // 两次换阵之间至少隔 10 分钟，防止刷新→新战斗→又换 的连环换阵
+    let lastSwapAt = 0;
+    try { lastSwapAt = parseInt(localStorage.getItem(SWAP_AT_KEY) || '0', 10) || 0; } catch (e) {}
+    if (lastSwapAt && now - lastSwapAt < 600000) {
+      lastDecide = info + ' → 刚换过阵（' + Math.round((now - lastSwapAt) / 60000) + ' 分钟前），间隔不足 10 分钟';
+      return;
+    }
+    // 和当前队伍只差 1 只就别折腾了，收益抵不过刷新一次的风险
+    let diffN = 0;
+    for (const u of want) if ((save.team || []).indexOf(u) < 0) diffN++;
     // 至少新增 2 次阵亡才动，避免死一次就换一次
     if (st && loss - st.loss < 2) {
       lastDecide = info + ' → 新增阵亡不足 2 次，先不换';
@@ -811,6 +829,11 @@
     }
     if (Date.now() - lastUserAt < 15000) { lastDecide = info + ' → 你正在操作，稍后再换阵'; return; }
     if (dry) { lastDecide = info + ' → 条件满足，下次检查换阵'; return; }
+    if (diffN < 2) { lastDecide = info + ' → 只差 ' + diffN + ' 只，不换'; return; }
+    try {
+      localStorage.setItem(SWAP_AT_KEY, String(now));
+      localStorage.setItem(SWAP_WANT_KEY, setOf(want));
+    } catch (e) {}
     try { localStorage.setItem('pcs-swaps', String((parseInt(localStorage.getItem('pcs-swaps') || '0', 10) || 0) + 1)); } catch (e) {}
     saveState({ swapped: true, want: setOf(want) });
     lastDecide = info + ' → 执行换阵';
@@ -961,17 +984,17 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.5.3') n.remove();
+      if (n.dataset.pcsV !== '5.6.0') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.5.3';
+  btn.dataset.pcsV = '5.6.0';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.5.3';
+  panel.dataset.pcsV = '5.6.0';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
@@ -1203,7 +1226,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.5.3';
+  const VERSION = '5.6.0';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
