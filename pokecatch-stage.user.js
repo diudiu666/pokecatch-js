@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.4.1
+// @version      5.5.0
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -204,6 +204,7 @@
   // 首领 + 沿途训练家 的组合目标（首领权重 1，沿途 0.35）
   function fightsFor(save, chIdx) {
     const live = liveFight(save, chIdx);
+    if (live && live.legend) return [Object.assign({}, live, { w: 1 })];
     const boss = live ? [live] : buildFights(chIdx);
     const out = boss.map(f => ({ ...f, w: 1 }));
     const tf = trashFight(save, chIdx);
@@ -213,22 +214,34 @@
     return out;
   }
 
+  // 游戏里不同战斗的敌方伤害系数（CONFIG.ENEMY_DAMAGE），道馆另有 GYM_DAMAGE
+  const ENEMY_DAMAGE = { wild: 0.85, trainer: 0.9, static: 1, legend: 1 };
+
   // 正在打的那一场：优先用存档里的实时敌人（传说区、游走传说、活动 boss 都不在章节表里）
   function liveFight(save, chIdx) {
     const b = save && save.adv && save.adv.battle;
     const en = b && Array.isArray(b.enemies) ? b.enemies.filter(e => e && e.hp > 0 && species[e.id]) : [];
     if (!en.length) return null;
     // 只认首领战：小怪/普通训练家打不过说明等级不够，不该按它调阵容
+    // 例外：传说区 / static 遭遇战（超梦、三鸟、卡比兽这类）本身就是主目标，按首领对待
     const bossNames = buildFights(chIdx).map(f => f.who).filter(Boolean);
     const trainer = b.trainer || '';
-    const isBoss = b.league === true || b.kind === 'league' ||
-      bossNames.some(n => n && (trainer === n || trainer.indexOf(n) >= 0));
-    if (!isBoss) return null;
     const ch = chapters[chIdx] || {};
+    const zone = (save.adv && save.adv.zone) || null;
+    const kind = b.kind || '';
+    const isLegend = !!(zone && zone.id) || kind === 'legend' || kind === 'static';
+    const isBoss = b.league === true || kind === 'league' ||
+      bossNames.some(n => n && (trainer === n || trainer.indexOf(n) >= 0));
+    if (!isBoss && !isLegend) return null;
+    const foeDmg = ((ENEMY_DAMAGE[kind] != null ? ENEMY_DAMAGE[kind] : 1) * (b.power || 1));
     return {
-      i: chIdx, name: ch.cn || ch.n || '当前战斗', who: b.trainer || '', cap: ch.cap || 100, r: ch.r,
+      i: chIdx,
+      name: isLegend ? ('传说 · ' + (b.trainer || species[en[0].id][0]) + ' Lv' + en[0].level) : (ch.cn || ch.n || '当前战斗'),
+      who: b.trainer || (isLegend ? species[en[0].id][0] : ''),
+      cap: ch.cap || 100, r: ch.r, live: true,
+      legend: isLegend, kind,
+      foeDmg: kind === 'league' || b.league === true ? null : foeDmg,
       foes: en.map(e => ({ id: e.id, lv: e.level, sp: species[e.id], hpMult: e.hpMult })),
-      live: true,
     };
   }
   // ---------- 伤害模型 ----------
@@ -308,7 +321,7 @@
   function recommend(save, fights, chIdx) {
     const regKey = fights[0] && fights[0].r;
     const all = (save.mons || []).filter(m => m && species[m.id] && m.level >= 5);
-    const openAll = leagueCleared(save, regKey);
+    const openAll = (fights[0] && fights[0].legend) ? true : leagueCleared(save, regKey);
     // 严格跟随上阵界面的锁：未通关本区联盟前，只有本地区的精灵能上（不足 6 只就只推可用的那几只）
     const box = (regKey && !openAll) ? all.filter(m => !m.reg || m.reg === regKey) : all;
     const scored = box.map(m => ({
@@ -537,8 +550,41 @@
     return j >= B.length && i < A.length;
   }
 
-  function winRate(mine, foes, save) {
+  // 传说区/团体战模型：6 只同时在场（游戏 battle.allies 6 格），每回合全体出手，对手每回合只打一只
+  function simulateRaid(mine, foe, hpMult, foeDmg, rnd) {
+    const A = mine.map(m => {
+      const mu = statMult(m);
+      const mx = maxHpOf(species[m.id][3][0], m.level, mu, 1);
+      return { id: m.id, lv: m.level, mul: mu, hp: mx, max: mx, ban: m.ban };
+    });
+    const spF = species[foe.id];
+    const fMax = Math.max(1, maxHpOf(spF[3][0], foe.lv, 1, hpMult));
+    const B = { id: foe.id, lv: foe.lv, hp: fMax, max: fMax };
+    let dealt = 0, turns = 0;
+    while (turns++ < 200 && B.hp > 0) {
+      for (const a of A) {
+        if (a.hp <= 0) continue;
+        const d = dmgOf(a.id, a.lv, B.id, B.lv, 1, a.mul, 1, a.ban, rnd);
+        if (d > 0) { B.hp -= d; dealt += d; }
+        if (B.hp <= 0) break;
+      }
+      if (B.hp <= 0) break;
+      const alive = A.filter(x => x.hp > 0);
+      if (!alive.length) break;
+      // 对手优先打血量最多的一只（简化，游戏里有仇恨/速度逻辑）
+      alive.sort((x, y) => y.hp - x.hp);
+      const t = alive[0];
+      t.hp -= dmgOf(B.id, B.lv, t.id, t.lv, foeDmg, 1, t.mul, null, rnd);
+    }
+    return { win: B.hp <= 0, dealt: dealt, pct: dealt / fMax, hpLeft: Math.max(0, B.hp), max: fMax };
+  }
+
+  function winRate(mine, fight, save) {
+    const isObj = fight && !Array.isArray(fight);
+    const foes = isObj ? (fight.foes || []) : (fight || []);
     let hpMult = 1, dmg = (cfg && cfg.GYM_DAMAGE) || 1.3;
+    if (isObj && typeof fight.foeDmg === 'number' && fight.foeDmg > 0) dmg = fight.foeDmg;
+    if (isObj && typeof fight.hpMult === 'number') hpMult = fight.hpMult;
     const live = save && save.adv && save.adv.battle && save.adv.battle.enemies;
     if (Array.isArray(live) && live[0] && typeof live[0].hpMult === 'number') hpMult = live[0].hpMult;
     if (!mine.length || !foes.length) return 0;
@@ -546,7 +592,20 @@
     const base = (mine[0] && mine[0].id ? mine[0].id : 1) * 7919 + (foes[0] && foes[0].id ? foes[0].id : 1) * 104729
       + (mine.length ? mine.reduce((x, m) => x + (m.level || 0), 0) : 0) * 31;
     const RUNS = 120;
-    for (let k = 0; k < RUNS; k++) if (simulate(mine, foes, hpMult, dmg, makeRng(base + k * 2654435761))) w++;
+    const raid = isObj && fight.legend;
+    let pctSum = 0;
+    for (let k = 0; k < RUNS; k++) {
+      const rnd = makeRng(base + k * 2654435761);
+      if (raid) {
+        const r = simulateRaid(mine, foes[0], hpMult, dmg, rnd);
+        if (r.win) w++;
+        pctSum += r.pct;
+      } else if (simulate(mine, foes, hpMult, dmg, rnd)) w++;
+    }
+    if (raid) {
+      const pct = Math.round(Math.min(1, pctSum / RUNS) * 100);
+      try { fight.chipPct = pct; } catch (e) {}
+    }
     return Math.round(w / RUNS * 100);
   }
   // ---------- 写入 / 自动 ----------
@@ -647,6 +706,10 @@
       if (st.ch !== chIdx) { saveState(); lastDecide = info + ' → 换章，重置基线'; return; }
       if (loss <= st.loss) { lastDecide = info + ' → 没有新失败，不换'; return; }
       if (now - st.at < 300000) { lastDecide = info + ' → 冷却中'; return; }
+    }
+    if (fights[0] && fights[0].legend) {
+      lastDecide = info + ' → 传说战不自动换阵（看面板建议，手动点应用）';
+      return;
     }
     const { picked } = recommend(save, fights);
     const want = picked.map(p => p.m.uid);
@@ -823,17 +886,17 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.4.1') n.remove();
+      if (n.dataset.pcsV !== '5.5.0') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.4.1';
+  btn.dataset.pcsV = '5.5.0';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.4.1';
+  panel.dataset.pcsV = '5.5.0';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
@@ -859,24 +922,45 @@
     const mons = new Map((save.mons || []).map(m => [m.uid, m]));
 
     const top = el('div', 'pcs-top');
-    top.appendChild(el('span', 'pcs-ch', chLabel(chIdx) + (ch.cn ? ' · ' + ch.cn : '')));
-    if (ch.b) top.appendChild(el('span', 'pcs-sub', ch.b[0] + ' ' + tcn(ch.b[1])));
-    if (ch.cap) top.appendChild(el('span', 'pcs-sub', 'Lv≤' + ch.cap));
+    const legendFight = fights[0] && fights[0].legend ? fights[0] : null;
+    top.appendChild(el('span', 'pcs-ch', legendFight ? legendFight.name : (chLabel(chIdx) + (ch.cn ? ' · ' + ch.cn : ''))));
+    if (legendFight) {
+      const hp = legendFight.foes[0] && legendFight.foes[0].hpMult;
+      top.appendChild(el('span', 'pcs-sub', (legendFight.foes[0] ? tcn(legendFight.foes[0].sp[1][0]) : '') + (hp ? ' HP×' + hp : '')));
+    } else {
+      if (ch.b) top.appendChild(el('span', 'pcs-sub', ch.b[0] + ' ' + tcn(ch.b[1])));
+      if (ch.cap) top.appendChild(el('span', 'pcs-sub', 'Lv≤' + ch.cap));
+    }
     panel.appendChild(top);
 
     if (!fights.length) { panel.appendChild(el('div', 'pcs-sec pcs-note', '路线关，无固定对手')); return; }
 
     const rec = recommend(save, fights, chIdx);
     const picked = rec.picked || [];
-    const wr = winRate(picked.map(p => ({ id: p.m.id, level: p.m.level, ban: p.m.ban })), fights[0].foes, save);
+    const wr = winRate(picked.map(p => ({ id: p.m.id, level: p.m.level, ban: p.m.ban })), fights[0], save);
     const sv = typeof rec.survival === 'number' ? rec.survival : 0;
     const nd = typeof rec.need === 'number' ? rec.need : 1;
 
     const nums = el('div', 'pcs-nums');
-    nums.appendChild(el('b', 'pcs-num ' + (wr >= 60 ? 'pcs-good' : wr >= 30 ? 'pcs-warn' : 'pcs-bad'), wr + '%'));
-    nums.appendChild(el('span', 'pcs-lab', '首领'));
-    nums.appendChild(el('b', 'pcs-num ' + (sv >= nd ? 'pcs-good' : 'pcs-bad'), sv + '/' + nd));
-    nums.appendChild(el('span', 'pcs-lab', sv >= nd ? '续航' : '续航不足'));
+    if (legendFight) {
+      // 传说/团体战：报「首领还剩多少血」+「这一队单次能削多少」，不硬报胜率
+      const b0 = (save.adv && save.adv.battle) || {};
+      const e0 = (b0.enemies || [])[0] || {};
+      const f0 = legendFight.foes[0];
+      const fMax = maxHpOf(species[f0.id][3][0], f0.lv, 1, (e0.hpMult || 1));
+      const left = (typeof e0.hp === 'number' && e0.hp > 0) ? e0.hp : fMax;
+      const leftPct = Math.max(0, Math.min(100, Math.round(left / Math.max(1, fMax) * 100)));
+      nums.appendChild(el('b', 'pcs-num ' + (leftPct <= 30 ? 'pcs-good' : 'pcs-warn'), leftPct + '%'));
+      nums.appendChild(el('span', 'pcs-lab', '首领剩血 ' + Math.round(left)));
+      const chip = (typeof legendFight.chipPct === 'number') ? legendFight.chipPct : 0;
+      nums.appendChild(el('b', 'pcs-num ' + (chip >= 30 ? 'pcs-good' : 'pcs-warn'), chip + '%'));
+      nums.appendChild(el('span', 'pcs-lab', '这队单次削血'));
+    } else {
+      nums.appendChild(el('b', 'pcs-num ' + (wr >= 60 ? 'pcs-good' : wr >= 30 ? 'pcs-warn' : 'pcs-bad'), wr + '%'));
+      nums.appendChild(el('span', 'pcs-lab', '首领'));
+      nums.appendChild(el('b', 'pcs-num ' + (sv >= nd ? 'pcs-good' : 'pcs-bad'), sv + '/' + nd));
+      nums.appendChild(el('span', 'pcs-lab', sv >= nd ? '续航' : '续航不足'));
+    }
     panel.appendChild(nums);
 
     const team = el('div', 'pcs-team');
@@ -946,8 +1030,9 @@
 
     const s2 = el('div', 'pcs-sec');
     s2.appendChild(el('div', 'pcs-note', '候选 ' + rec.poolSize + ' 只（' + (rec.restricted ? '仅本地区' : '全地区') + '）'));
-    if (wr < 60) s2.appendChild(el('div', 'pcs-note pcs-warn', '首领打不过：练到 Lv' + (ch.cap || '?') + ' 或换阵容'));
-    if (sv < nd) s2.appendChild(el('div', 'pcs-note pcs-bad', '沿途会掉：可连打 ' + sv + ' 场 < 需 ' + nd + ' 场'));
+    if (legendFight) s2.appendChild(el('div', 'pcs-note', '传说战：6 只同时上场，按「单次削血」换队；这里不自动换阵（避免打断战斗）'));
+    if (!legendFight && wr < 60) s2.appendChild(el('div', 'pcs-note pcs-warn', '首领打不过：换个属性克制的队伍'));
+    if (!legendFight && sv < nd) s2.appendChild(el('div', 'pcs-note pcs-bad', '沿途会掉：可连打 ' + sv + ' 场 < 需 ' + nd + ' 场'));
     const re = el('button', 'pcs-mini', '重新计算');
     re.onclick = render;
     s2.appendChild(re);
@@ -975,7 +1060,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.4.1';
+  const VERSION = '5.5.0';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}

@@ -69,7 +69,7 @@ const inn = picked.filter(m => !curIds.has(m.uid)).map(m => `${name(m.id)}${m.le
 console.log('换下:', out.join('、') || '无');
 console.log('换上:', inn.join('、') || '无');
 
-const wr = winRate(picked.map(m => ({ id: m.id, level: m.level })), fights[0].foes, SAVE);
+const wr = winRate(picked.map(m => ({ id: m.id, level: m.level, ban: m.ban })), fights[0], SAVE);
 console.log('预计胜率:', wr + '%');
 console.log('续航:', rec.survival + ' 场 / 本段需 ' + rec.need + ' 场' + (rec.survival >= rec.need ? ' ✅' : ' ⚠'));
 
