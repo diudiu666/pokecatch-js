@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.5.0
+// @version      5.5.1
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -229,7 +229,8 @@
     const ch = chapters[chIdx] || {};
     const zone = (save.adv && save.adv.zone) || null;
     const kind = b.kind || '';
-    const isLegend = !!(zone && zone.id) || kind === 'legend' || kind === 'static';
+    // adv.zone 在离开传说区域后还会留在存档里，所以只认 battle.kind
+    const isLegend = kind === 'legend' || kind === 'static';
     const isBoss = b.league === true || kind === 'league' ||
       bossNames.some(n => n && (trainer === n || trainer.indexOf(n) >= 0));
     if (!isBoss && !isLegend) return null;
@@ -240,7 +241,10 @@
       who: b.trainer || (isLegend ? species[en[0].id][0] : ''),
       cap: ch.cap || 100, r: ch.r, live: true,
       legend: isLegend, kind,
+      zoneId: zone && zone.id,
       foeDmg: kind === 'league' || b.league === true ? null : foeDmg,
+      rage: (en[0] && en[0].rage) || 0,
+      rageMax: (en[0] && en[0].rageMax) || 8,
       foes: en.map(e => ({ id: e.id, lv: e.level, sp: species[e.id], hpMult: e.hpMult })),
     };
   }
@@ -293,10 +297,13 @@
     }
 
     const n = f.foes.length || 1;
-    let s = off / n - 0.35 * (taken / n);
-    // 会被一击打死的，输出再高也不能上
-    if (maxHit >= 1) s *= 0.15;
-    else if (maxHit >= 0.6) s *= 0.6;
+    const legendFight = !!f.legend;
+    let s = off / n - (legendFight ? 0.05 : 0.35) * (taken / n);
+    // 会被一击打死的，输出再高也不能上（传说战是 DPS 赛跑，不套这条）
+    if (!legendFight) {
+      if (maxHit >= 1) s *= 0.15;
+      else if (maxHit >= 0.6) s *= 0.6;
+    }
     return { s: +s.toFixed(1), se, t: bestT, worst: worst || 1, maxHit: +maxHit.toFixed(2) };
   }
 
@@ -551,7 +558,7 @@
   }
 
   // 传说区/团体战模型：6 只同时在场（游戏 battle.allies 6 格），每回合全体出手，对手每回合只打一只
-  function simulateRaid(mine, foe, hpMult, foeDmg, rnd) {
+  function simulateRaid(mine, foe, hpMult, foeDmg, rnd, rageMax, rageStart) {
     const A = mine.map(m => {
       const mu = statMult(m);
       const mx = maxHpOf(species[m.id][3][0], m.level, mu, 1);
@@ -560,6 +567,11 @@
     const spF = species[foe.id];
     const fMax = Math.max(1, maxHpOf(spF[3][0], foe.lv, 1, hpMult));
     const B = { id: foe.id, lv: foe.lv, hp: fMax, max: fMax };
+    // 游戏规则（battle 里看到的）：每回合怒气 +1；怒气满那一回合 boss 用 BURST 打全体，否则 COUNTER 打一只
+    // LEGEND_ZONE: COUNTER=0.3, BURST=1 → 爆发伤害 ≈ 普通命中的 3.33 倍
+    const RMAX = Math.max(1, rageMax || 8);
+    const BURST_MULT = 1 / 0.3;
+    let rage = Math.max(0, Math.min(RMAX - 1, rageStart || 0));
     let dealt = 0, turns = 0;
     while (turns++ < 200 && B.hp > 0) {
       for (const a of A) {
@@ -571,12 +583,19 @@
       if (B.hp <= 0) break;
       const alive = A.filter(x => x.hp > 0);
       if (!alive.length) break;
-      // 对手优先打血量最多的一只（简化，游戏里有仇恨/速度逻辑）
-      alive.sort((x, y) => y.hp - x.hp);
-      const t = alive[0];
-      t.hp -= dmgOf(B.id, B.lv, t.id, t.lv, foeDmg, 1, t.mul, null, rnd);
+      rage = Math.min(RMAX, rage + 1);
+      if (rage >= RMAX) {
+        rage = 0;                                   // 怒气满：全体吃爆发
+        for (const a of alive) a.hp -= dmgOf(B.id, B.lv, a.id, a.lv, foeDmg * BURST_MULT, 1, a.mul, null, rnd);
+      } else {
+        // 否则只打一只（简化为血量最多的那只）
+        alive.sort((x, y) => y.hp - x.hp);
+        const t = alive[0];
+        t.hp -= dmgOf(B.id, B.lv, t.id, t.lv, foeDmg, 1, t.mul, null, rnd);
+      }
     }
-    return { win: B.hp <= 0, dealt: dealt, pct: dealt / fMax, hpLeft: Math.max(0, B.hp), max: fMax };
+    const wiped = A.every(x => x.hp <= 0);
+    return { win: B.hp <= 0, dealt: dealt, pct: dealt / fMax, hpLeft: Math.max(0, B.hp), max: fMax, wiped: wiped, turns: turns };
   }
 
   function winRate(mine, fight, save) {
@@ -593,18 +612,23 @@
       + (mine.length ? mine.reduce((x, m) => x + (m.level || 0), 0) : 0) * 31;
     const RUNS = 120;
     const raid = isObj && fight.legend;
-    let pctSum = 0;
+    let pctSum = 0, turnSum = 0, wipedN = 0;
     for (let k = 0; k < RUNS; k++) {
       const rnd = makeRng(base + k * 2654435761);
       if (raid) {
-        const r = simulateRaid(mine, foes[0], hpMult, dmg, rnd);
+        const r = simulateRaid(mine, foes[0], hpMult, dmg, rnd, fight.rageMax, fight.rage);
         if (r.win) w++;
         pctSum += r.pct;
+        turnSum += r.turns; wipedN += r.wiped ? 1 : 0;
       } else if (simulate(mine, foes, hpMult, dmg, rnd)) w++;
     }
     if (raid) {
       const pct = Math.round(Math.min(1, pctSum / RUNS) * 100);
-      try { fight.chipPct = pct; } catch (e) {}
+      try {
+        fight.chipPct = pct;
+        fight.avgTurns = Math.round(turnSum / RUNS);
+        fight.wipedRate = Math.round(wipedN / RUNS * 100);
+      } catch (e) {}
     }
     return Math.round(w / RUNS * 100);
   }
@@ -886,17 +910,17 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.5.0') n.remove();
+      if (n.dataset.pcsV !== '5.5.1') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.5.0';
+  btn.dataset.pcsV = '5.5.1';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.5.0';
+  panel.dataset.pcsV = '5.5.1';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
@@ -943,18 +967,27 @@
 
     const nums = el('div', 'pcs-nums');
     if (legendFight) {
-      // 传说/团体战：报「首领还剩多少血」+「这一队单次能削多少」，不硬报胜率
+      // 传说/团体战：用战斗里的实时数据算「还差几回合 vs 还能撑几回合」，不猜胜率
       const b0 = (save.adv && save.adv.battle) || {};
       const e0 = (b0.enemies || [])[0] || {};
       const f0 = legendFight.foes[0];
       const fMax = maxHpOf(species[f0.id][3][0], f0.lv, 1, (e0.hpMult || 1));
       const left = (typeof e0.hp === 'number' && e0.hp > 0) ? e0.hp : fMax;
-      const leftPct = Math.max(0, Math.min(100, Math.round(left / Math.max(1, fMax) * 100)));
-      nums.appendChild(el('b', 'pcs-num ' + (leftPct <= 30 ? 'pcs-good' : 'pcs-warn'), leftPct + '%'));
-      nums.appendChild(el('span', 'pcs-lab', '首领剩血 ' + Math.round(left)));
-      const chip = (typeof legendFight.chipPct === 'number') ? legendFight.chipPct : 0;
-      nums.appendChild(el('b', 'pcs-num ' + (chip >= 30 ? 'pcs-good' : 'pcs-warn'), chip + '%'));
-      nums.appendChild(el('span', 'pcs-lab', '这队单次削血'));
+      const sumv = o => Object.keys(o || {}).reduce((x, k) => x + (o[k] || 0), 0);
+      const turns = Math.max(1, b0.turn || 1);
+      const meter = b0.meter || {};
+      const dps = sumv(meter.dealt) / turns;          // 实测：每回合我方总输出
+      const inc = sumv(meter.taken) / turns;          // 实测：每回合我方总承伤
+      const allies = (b0.allies || []).filter(Boolean)
+        .map(u => (save.mons || []).filter(m => m.uid === u)[0]).filter(Boolean);
+      const allyHp = allies.reduce((x, m) => x + (m.hp || 0), 0);
+      const needTurns = dps > 0 ? Math.ceil(left / dps) : 0;
+      const canTurns = inc > 0 ? Math.floor(allyHp / inc) : 99;
+      const ok = needTurns > 0 && needTurns <= canTurns;
+      nums.appendChild(el('b', 'pcs-num ' + (ok ? 'pcs-good' : 'pcs-bad'), '~' + needTurns));
+      nums.appendChild(el('span', 'pcs-lab', '回合打完'));
+      nums.appendChild(el('b', 'pcs-num ' + (ok ? 'pcs-good' : 'pcs-bad'), '~' + canTurns));
+      nums.appendChild(el('span', 'pcs-lab', ok ? '回合能撑' : '回合就团灭'));
     } else {
       nums.appendChild(el('b', 'pcs-num ' + (wr >= 60 ? 'pcs-good' : wr >= 30 ? 'pcs-warn' : 'pcs-bad'), wr + '%'));
       nums.appendChild(el('span', 'pcs-lab', '首领'));
@@ -1030,7 +1063,24 @@
 
     const s2 = el('div', 'pcs-sec');
     s2.appendChild(el('div', 'pcs-note', '候选 ' + rec.poolSize + ' 只（' + (rec.restricted ? '仅本地区' : '全地区') + '）'));
-    if (legendFight) s2.appendChild(el('div', 'pcs-note', '传说战：6 只同时上场，按「单次削血」换队；这里不自动换阵（避免打断战斗）'));
+    if (legendFight) {
+      const b1 = (save.adv && save.adv.battle) || {};
+      const e1 = (b1.enemies || [])[0] || {};
+      const sumv2 = o => Object.keys(o || {}).reduce((x, k) => x + (o[k] || 0), 0);
+      const tn = Math.max(1, b1.turn || 1);
+      s2.appendChild(el('div', 'pcs-note',
+        '实测：输出 ' + Math.round(sumv2(b1.meter && b1.meter.dealt) / tn) + '/回合，承伤 ' +
+        Math.round(sumv2(b1.meter && b1.meter.taken) / tn) + '/回合，第 ' + tn + ' 回合'));
+      s2.appendChild(el('div', 'pcs-note pcs-warn',
+        '怒气 ' + (e1.rage || 0) + '/' + (e1.rageMax || 8) + '：满格那回合 boss 打全体爆发，堆肉没用，要拼输出'));
+      const allyMax = allies.reduce((x, m) => x + maxHpOf(species[m.id][3][0], m.level, statMult(m), 1), 0);
+      if (allyMax > 0 && allyHp < allyMax * 0.6) {
+        s2.appendChild(el('div', 'pcs-note pcs-bad',
+          '队伍残血：' + allyHp + ' / ' + allyMax + '（' + Math.round(allyHp / allyMax * 100) + '%），' +
+          '血量是带进传说的，先去回复点补满再打'));
+      }
+      s2.appendChild(el('div', 'pcs-note', '传说战：6 只同时上场，这里不自动换阵（避免刷新打断战斗）'));
+    }
     if (!legendFight && wr < 60) s2.appendChild(el('div', 'pcs-note pcs-warn', '首领打不过：换个属性克制的队伍'));
     if (!legendFight && sv < nd) s2.appendChild(el('div', 'pcs-note pcs-bad', '沿途会掉：可连打 ' + sv + ' 场 < 需 ' + nd + ' 场'));
     const re = el('button', 'pcs-mini', '重新计算');
@@ -1060,7 +1110,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.5.0';
+  const VERSION = '5.5.1';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
