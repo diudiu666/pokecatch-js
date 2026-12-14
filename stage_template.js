@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.13.1
+// @version      5.14.0
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -239,6 +239,36 @@
 
   // 沿途目标（完整模型）：每场训练家用哪个职业、该职业能出哪些属性、从哪个区域池按权重抽，
   // 全部来自游戏数据（STORY.CHAPTERS[].steps + CLASS_TYPES + 遇敌表），不是瞎平均
+  // 沿途中和目标：60% 来自整章模型（12 场训练家的真实职业分布），40% 来自最近实测样本
+  function routeFightMerged(save, chIdx) {
+    const c = chapters[chIdx] || {};
+    const mix = RMIX[chIdx] || [];
+    const samples = routeSamples(chIdx);
+    if (!mix.length && !samples.length) return null;
+    const acc = new Map();
+    for (const e of mix) acc.set(e[0], (acc.get(e[0]) || 0) + e[1] * 0.6);
+    if (samples.length) {
+      const cnt = new Map();
+      let tot = 0;
+      for (const s2 of samples) for (const id of s2.ids) if (species[id]) { cnt.set(id, (cnt.get(id) || 0) + 1); tot++; }
+      if (tot) for (const [id, n] of cnt) acc.set(id, (acc.get(id) || 0) + (n / tot) * 0.4);
+    }
+    const ranked = [...acc.entries()].sort((x, y) => y[1] - x[1]);
+    const lv = Math.max(5, c.ace || c.cap || 50);
+    const foes = ranked.slice(0, 6).map(e => ({ id: e[0], lv: lv, sp: species[e[0]] })).filter(f => f.sp);
+    if (!foes.length) return null;
+    const total = ranked.reduce((x, e) => x + e[1], 0) || 1;
+    const typeW = new Map();
+    for (const [id, w] of ranked) for (const t of (species[id] ? species[id][1] : [])) typeW.set(t, (typeW.get(t) || 0) + w / total);
+    let domType = null, domW = 0;
+    for (const [t, w] of typeW) if (w > domW) { domW = w; domType = t; }
+    const tw = trashWeight(save, chIdx);
+    return {
+      i: chIdx, name: '沿途（模型+实测 ' + (RN[chIdx] || '?') + ' 场）', who: '', cap: c.cap || 100, r: c.r,
+      foes: foes, w: tw.w, trash: true, why: tw.why, model: true, domType: domType, domShare: domW,
+    };
+  }
+
   function routeModelFight(save, chIdx) {
     const mix = RMIX[chIdx];
     const c = chapters[chIdx] || {};
@@ -301,10 +331,9 @@
     if (live && live.legend) return [Object.assign({}, live, { w: 1 })];
     const boss = live ? [live] : buildFights(chIdx);
     const out = boss.map(f => ({ ...f, w: 1 }));
-    // 沿途目标优先级：真实样本（≥3 场，最贴近实际）> 完整模型 > 旧池子
-    const samples = routeSamples(chIdx);
-    const tf = (samples.length >= 3 ? routeFightFromSamples(save, chIdx) : null) ||
-               routeModelFight(save, chIdx) || routeFightFromSamples(save, chIdx) || trashFight(save, chIdx);
+    // 沿途目标：整章模型 + 实测样本 融合（只按样本会偏早期路段；只按模型又忽略实际）
+    const tf = routeFightMerged(save, chIdx) || routeModelFight(save, chIdx) ||
+               routeFightFromSamples(save, chIdx) || trashFight(save, chIdx);
     if (tf) out.push(tf);
     const lt = liveTrashFight(save, chIdx);
     // 当前这一场只做展示：单场对手每场都不同，参与打分会让推荐来回跳
@@ -535,6 +564,26 @@
         }
       }
     }
+    // 顺序优化：暴鲤龙这类清早期小怪强但会被水克，放前面先死，后面的水系就没人管；
+    // 用「交换两只位置，续航变好就采纳」的局部搜索找更稳的顺序
+    if (best.length === 6) {
+      const survOrd = arr => survivalOf(arr.map(c => ({ id: c.m.id, level: c.m.level, ban: c.m.ban })), chIdx, need + 2).fought;
+      let cur = best.slice(), curV = survOrd(cur);
+      for (let round = 0; round < 3; round++) {
+        let improved = false;
+        for (let i = 0; i < cur.length; i++) {
+          for (let j = i + 1; j < cur.length; j++) {
+            const t = cur.slice();
+            const tmp = t[i]; t[i] = t[j]; t[j] = tmp;
+            const v = survOrd(t);
+            if (v > curV) { cur = t; curV = v; improved = true; }
+          }
+        }
+        if (!improved) break;
+      }
+      best = cur; surv = curV;
+    }
+
     // 续航优先重排：卡线或不够时，用「每加一只都让续航最大」的贪心再挑一遍，
     // 只要续航更好就采用（打不打得过沿途，比单纯伤害分重要）
     if (surv < need + 1) {
@@ -560,7 +609,26 @@
         best.sort((a, b) => b.per[0].s - a.per[0].s);
       }
     }
-    return { picked: best, poolSize: scored.length, openAll, restricted: box !== all, survival: surv, need, wantStatus };
+    // 和「当前队伍」比一比：没有实打实的提升就别动（换阵会刷新页面、打乱顺序，代价不小）
+    let keptCurrent = false;
+    try {
+      const mobj = new Map((save.mons || []).map(m => [m.uid, m]));
+      const curUids = (save.team || []).filter(u => mobj.has(u));
+      if (curUids.length === 6) {
+        const curSel = curUids.map(u => ({
+          m: mobj.get(u),
+          per: fights.map(f => scoreOf(mobj.get(u).id, mobj.get(u).level, f, mobj.get(u).ban)),
+        }));
+        const survCur = survivalOf(curSel.map(c => ({ id: c.m.id, level: c.m.level, ban: c.m.ban })), chIdx, need + 2).fought;
+        const valCur = obj(curSel);
+        // 续航不差于新方案就保持当前队伍（换阵要刷新页面，收益不明显就别动）
+        if (survCur >= surv) {
+          best = curSel; surv = survCur; bestScore = valCur; keptCurrent = true;
+        }
+      }
+    } catch (e) {}
+
+    return { picked: best, poolSize: scored.length, openAll, restricted: box !== all, survival: surv, need, wantStatus, keptCurrent };
   }
 
   // ---------- 方案锁定（粘性）----------
@@ -1187,17 +1255,17 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.13.1') n.remove();
+      if (n.dataset.pcsV !== '5.14.0') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.13.1';
+  btn.dataset.pcsV = '5.14.0';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.13.1';
+  panel.dataset.pcsV = '5.14.0';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
@@ -1397,7 +1465,7 @@
     panel.appendChild(s1);
 
     const s2 = el('div', 'pcs-sec');
-    s2.appendChild(el('div', 'pcs-note', (rec.pinned ? (rec.pinNote || '方案锁定中') : '新方案（刚重算）') +
+    s2.appendChild(el('div', 'pcs-note', (rec.keptCurrent ? '保持当前阵容（另外挑的没有明显更好）' : (rec.pinned ? (rec.pinNote || '方案锁定中') : '新方案（刚重算）')) +
       ' · 换章 / 锁定成员不在 / 新方案好 10% 以上 / 续航不达标 才换 · 可点「重新计算」强制'));
     if (RMIX[chIdx] && RMIX[chIdx].length) {
       const clsTxt = (RCLS[chIdx] || []).slice(0, 4)
@@ -1474,7 +1542,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.13.1';
+  const VERSION = '5.14.0';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
