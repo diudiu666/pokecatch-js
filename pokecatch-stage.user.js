@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.11.0
+// @version      5.13.0
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -473,6 +473,8 @@
         const fk = famOf(cand.m.id);
         if (usedFam.has(fk)) continue;            // 同一进化家族不能同队（游戏 holdsOne 规则）
         // 已在队里的略微加权，避免无谓换人
+        // 注意：不按「当前血量」排——失败会 healTeam 全队回满，残血只是暂时的；
+        // 血量只在续航里体现（满血续航 vs 当前血量续航 两个数）
         const v = obj([...picked, cand]) * (inTeam.has(cand.m.uid) ? 1.02 : 1);
         if (v > bestV) { bestV = v; best = cand; }
       }
@@ -482,7 +484,7 @@
     picked.sort((a, b) => b.per[0].s - a.per[0].s);
 
     // 续航优化：等级到上限仍反复阵亡时，优先保证「两回复点之间能连打下来」
-    const teamOf = sel => sel.map(c => ({ id: c.m.id, level: c.m.level, ban: c.m.ban }));
+    const teamOf = sel => sel.map(c => ({ id: c.m.id, level: c.m.level, ban: c.m.ban, hpNow: c.m.hp }));
     const need = Math.max(1, ((needFights && needFights[chIdx]) || {}).need || 1);
     let best = picked;
     let bestScore = obj(picked);
@@ -533,6 +535,31 @@
         }
       }
     }
+    // 续航优先重排：卡线或不够时，用「每加一只都让续航最大」的贪心再挑一遍，
+    // 只要续航更好就采用（打不打得过沿途，比单纯伤害分重要）
+    if (surv < need + 1) {
+      const cands = scored.slice().sort((x, y) => y.per[0].s - x.per[0].s).slice(0, 140);
+      // 用「满血」评估：失败会全队回满，阵容强度要按满血算，否则 0 血的强怪会被排掉
+      const survOf = sel => survivalOf(sel.map(c => ({ id: c.m.id, level: c.m.level, ban: c.m.ban })), chIdx, need + 2).fought;
+      const g = [];
+      for (let k = 0; k < 6; k++) {
+        let bp = null, bs = -1, bsc = -1e9;
+        for (const c of cands) {
+          if (g.some(x => x.m.uid === c.m.uid)) continue;
+          if (g.some(x => famOf(x.m.id) === famOf(c.m.id))) continue;
+          const sv2 = survOf([...g, c]);
+          const sc2 = obj([...g, c]);
+          if (sv2 > bs || (sv2 === bs && sc2 > bsc)) { bp = c; bs = sv2; bsc = sc2; }
+        }
+        if (!bp) break;
+        g.push(bp);
+      }
+      if (g.length === 6) {
+        const gs = survOf(g);
+        if (gs > surv) { best = g; surv = gs; bestScore = obj(g); }
+        best.sort((a, b) => b.per[0].s - a.per[0].s);
+      }
+    }
     return { picked: best, poolSize: scored.length, openAll, restricted: box !== all, survival: surv, need, wantStatus };
   }
 
@@ -576,7 +603,7 @@
     let surv = 0;
     try {
       const mobj = new Map((save.mons || []).map(m => [m.uid, m]));
-      surv = survivalOf(pin.want.map(u => ({ id: mobj.get(u).id, level: mobj.get(u).level, ban: mobj.get(u).ban })), chIdx, need + 2).fought;
+      surv = survivalOf(pin.want.map(u => ({ id: mobj.get(u).id, level: mobj.get(u).level, ban: mobj.get(u).ban, hpNow: mobj.get(u).hp })), chIdx, need + 2).fought;
     } catch (e) {}
     return {
       picked: packPicked(save, fights, pin.want), poolSize: 0, openAll: false, restricted: false,
@@ -640,7 +667,12 @@
       for (const e of mix) { r -= e[1]; if (r <= 0) return e[0]; }
       return mix[0][0];
     };
-    let A = team.map(m => ({ id: m.id, lv: m.level, hp: maxHpOf(species[m.id][3][0], m.level, statMult(m), 1) }));
+    let A = team.map(m => {
+      const mx = maxHpOf(species[m.id][3][0], m.level, statMult(m), 1);
+      let hp = mx;
+      if (m.hpNow != null) hp = Math.max(0, Math.min(mx, m.hpNow));   // 用当前血量起算（游戏没有主动回血）
+      return { id: m.id, lv: m.level, hp: hp };
+    }).filter(x => x.hp > 0);
     let fought = 0;
     for (let f = 0; f < limit; f++) {
       // 用池子里最强的几只（按种族值总和降序），避免鲤鱼王这类打不死人的把续航算虚高
@@ -1155,17 +1187,17 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.11.0') n.remove();
+      if (n.dataset.pcsV !== '5.13.0') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.11.0';
+  btn.dataset.pcsV = '5.13.0';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.11.0';
+  panel.dataset.pcsV = '5.13.0';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
@@ -1229,6 +1261,13 @@
     const wr = winRate(picked.map(p => ({ id: p.m.id, level: p.m.level, ban: p.m.ban })), fights[0], save);
     const sv = typeof rec.survival === 'number' ? rec.survival : 0;
     const nd = typeof rec.need === 'number' ? rec.need : 1;
+    // 满血续航（用来判断这套阵容行不行）与「按当前血量」的续航（用来判断现在能不能硬走）
+    let svFull = sv, svNow = sv;
+    if (!legendFight && picked.length) {
+      const team = picked.map(p => ({ id: p.m.id, level: p.m.level, ban: p.m.ban, hpNow: p.m.hp }));
+      try { svNow = survivalOf(team, chIdx, nd + 2).fought; } catch (e) {}
+      try { svFull = survivalOf(picked.map(p => ({ id: p.m.id, level: p.m.level, ban: p.m.ban })), chIdx, nd + 2).fought; } catch (e) {}
+    }
 
     // 传说战：把实时赛跑数据先算好（面板顶部和详情共用，避免作用域错）
     let legendRace = null;
@@ -1265,8 +1304,8 @@
     } else {
       nums.appendChild(el('b', 'pcs-num ' + (wr >= 60 ? 'pcs-good' : wr >= 30 ? 'pcs-warn' : 'pcs-bad'), wr + '%'));
       nums.appendChild(el('span', 'pcs-lab', '首领'));
-      nums.appendChild(el('b', 'pcs-num ' + (sv >= nd ? 'pcs-good' : 'pcs-bad'), sv + '/' + nd));
-      nums.appendChild(el('span', 'pcs-lab', sv >= nd ? '续航' : '续航不足'));
+      nums.appendChild(el('b', 'pcs-num ' + (svFull >= nd ? 'pcs-good' : 'pcs-bad'), svFull + '/' + nd));
+      nums.appendChild(el('span', 'pcs-lab', svFull >= nd ? '续航(满血)' : '续航不足'));
     }
     panel.appendChild(nums);
 
@@ -1393,7 +1432,14 @@
       s2.appendChild(el('div', 'pcs-note', '传说战：6 只同时上场，这里不自动换阵（避免刷新打断战斗）'));
     }
     if (!legendFight && wr < 60) s2.appendChild(el('div', 'pcs-note pcs-warn', '首领打不过：换个属性克制的队伍'));
-    if (!legendFight && sv < nd) s2.appendChild(el('div', 'pcs-note pcs-bad', '沿途会掉：可连打 ' + sv + ' 场 < 需 ' + nd + ' 场'));
+    if (!legendFight) {
+      s2.appendChild(el('div', 'pcs-note',
+        '续航：满血 ' + svFull + ' 场 / 当前血量 ' + svNow + ' 场（本段需 ' + nd + ' 场）'));
+      if (svNow < nd) {
+        s2.appendChild(el('div', 'pcs-note pcs-bad',
+          '按现在的血量撑不到回复点：没有主动回血，建议主动失败一次——失败会全队回满并退回上一个回复点，比带着残血硬走划算'));
+      }
+    }
     const re = el('button', 'pcs-mini', '重新计算');
     re.onclick = () => { try { localStorage.removeItem(PIN_KEY); } catch (e) {} safeRender(); };
     s2.appendChild(re);
@@ -1426,7 +1472,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.11.0';
+  const VERSION = '5.13.0';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
