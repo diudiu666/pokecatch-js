@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.13.0
+// @version      5.13.1
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -1187,17 +1187,17 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.13.0') n.remove();
+      if (n.dataset.pcsV !== '5.13.1') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.13.0';
+  btn.dataset.pcsV = '5.13.1';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.13.0';
+  panel.dataset.pcsV = '5.13.1';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
@@ -1345,10 +1345,12 @@
     }
     if (hpMax > 0) {
       const pct = Math.round(hpNow / hpMax * 100);
-      const bad = pct < 60 || koN > 0;
-      panel.appendChild(el('div', bad ? 'pcs-swap pcs-bad' : 'pcs-note',
-        '队伍血量 ' + pct + '%（' + hpNow + '/' + hpMax + '）' + (koN ? ' · 已倒下 ' + koN + ' 只' : '') +
-        (bad ? ' · 先去回复点补满再打' : '')));
+      // 只有「按现在的血撑不到回复点」才值得报警；这游戏没有主动回血，失败就是回满
+      const short = !legendFight && typeof svNow === 'number' && svNow < nd;
+      const txt = '队伍血量 ' + pct + '%（' + hpNow + '/' + hpMax + '）' +
+        (koN ? ' · 已倒下 ' + koN + ' 只' : '') +
+        (short ? ' · 只够撑 ' + svNow + ' 场 < 需 ' + nd + ' 场：建议主动失败一次，失败会全队回满并退回上一个回复点' : '');
+      panel.appendChild(el('div', short ? 'pcs-swap pcs-bad' : 'pcs-note', txt));
     }
 
     const bar = el('div', 'pcs-bar');
@@ -1413,7 +1415,7 @@
       if (legendRace.allyMax > 0 && legendRace.allyHp < legendRace.allyMax * 0.6) {
         s2.appendChild(el('div', 'pcs-note pcs-bad',
           '队伍残血：' + legendRace.allyHp + ' / ' + legendRace.allyMax + '（' +
-          Math.round(legendRace.allyHp / legendRace.allyMax * 100) + '%），血量是带进传说的，先去回复点补满再打'));
+          Math.round(legendRace.allyHp / legendRace.allyMax * 100) + '%），血量是带进传说的；这游戏没有主动回血，可以先故意失败一次回满再来'));
       }
     if (rec.wantStatus) {
         const wn = rec.wantStatus === 'poison' ? '中毒（boss 特攻 −25%）' : '灼伤（boss 物攻 −25%）';
@@ -1472,7 +1474,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.13.0';
+  const VERSION = '5.13.1';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
