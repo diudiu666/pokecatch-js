@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.7.0
+// @version      5.7.1
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -182,6 +182,51 @@
     return { w: 0.35, nearCap: nearCap, route: route, maxLv: maxLv, avgLv: Math.round(avgLv), why: '等级到上限，沿途掉得不多' };
   }
 
+  // ---------- 沿途实测样本 ----------
+  // 把最近 10 场普通战斗的对手记下来，用它们的平均构成当沿途目标：
+  // 单场对手每场都不同（用它会让推荐来回跳），平均之后既贴合真实小怪又稳定
+  const ROUTE_KEY = 'pcs-route';
+  function routeSamples(chIdx) {
+    try {
+      const all = JSON.parse(localStorage.getItem(ROUTE_KEY) || '{}');
+      const arr = all[chIdx];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function sampleRoute(save, chIdx) {
+    const b = save && save.adv && save.adv.battle;
+    if (!b || !Array.isArray(b.enemies) || !b.enemies.length) return;
+    const kind = b.kind || '';
+    if (kind === 'league' || kind === 'static' || kind === 'legend') return;   // 首领/传说不算沿途
+    const ids = b.enemies.map(e => e && e.id).filter(id => id && species[id]);
+    if (!ids.length) return;
+    const sig = ids.slice().sort((x, y) => x - y).join(',');
+    let all = {};
+    try { all = JSON.parse(localStorage.getItem(ROUTE_KEY) || '{}'); } catch (e) {}
+    const arr = Array.isArray(all[chIdx]) ? all[chIdx] : [];
+    if (arr.length && arr[arr.length - 1].sig === sig) return;    // 同一场不重复记
+    arr.push({ sig: sig, ids: ids });
+    while (arr.length > 10) arr.shift();
+    all[chIdx] = arr;
+    try { localStorage.setItem(ROUTE_KEY, JSON.stringify(all)); } catch (e) {}
+  }
+  function routeFightFromSamples(save, chIdx) {
+    const samples = routeSamples(chIdx);
+    if (!samples.length) return null;
+    const c = chapters[chIdx] || {};
+    const lv = Math.max(5, c.ace || c.cap || 50);
+    const seen = new Map();
+    for (const s2 of samples) for (const id of s2.ids) if (species[id]) seen.set(id, (seen.get(id) || 0) + 1);
+    const foes = [...seen.entries()].sort((x, y) => y[1] - x[1]).slice(0, 6)
+      .map(e => ({ id: e[0], lv: lv, sp: species[e[0]] }));
+    if (!foes.length) return null;
+    const tw = trashWeight(save, chIdx);
+    return {
+      i: chIdx, name: '沿途实测（最近 ' + samples.length + ' 场）', who: '',
+      cap: c.cap || 100, r: c.r, foes: foes, w: tw.w, trash: true, why: tw.why,
+    };
+  }
+
   // 沿途训练家：用该章区域的真实遇敌池（游戏 trainerFor 就是从这取池），按职业属性过滤
   function trashFight(save, chIdx) {
     const pool = (trashPool && trashPool[chIdx]) || null;
@@ -221,11 +266,13 @@
     if (live && live.legend) return [Object.assign({}, live, { w: 1 })];
     const boss = live ? [live] : buildFights(chIdx);
     const out = boss.map(f => ({ ...f, w: 1 }));
-    const tf = trashFight(save, chIdx);
+    const tf = routeFightFromSamples(save, chIdx) || trashFight(save, chIdx);
     if (tf) out.push(tf);
     const lt = liveTrashFight(save, chIdx);
-    // 当前对手也参与打分（打小怪要靠它），抖动由 getRec 的「锁定方案」解决
-    if (lt && (!tf || tf.foes.map(x => x.id).join() !== lt.foes.map(x => x.id).join())) out.push(lt);
+    // 当前这一场只做展示：单场对手每场都不同，参与打分会让推荐来回跳
+    if (lt && (!tf || tf.foes.map(x => x.id).join() !== lt.foes.map(x => x.id).join())) {
+      out.push(Object.assign({}, lt, { w: 0 }));
+    }
     return out;
   }
 
@@ -458,7 +505,7 @@
     const mobj = new Map((save.mons || []).map(m => [m.uid, m]));
     let c = null;
     try { c = JSON.parse(localStorage.getItem(REC_KEY) || 'null'); } catch (e) {}
-    const okCache = !force && c && Array.isArray(c.want) && c.want.length === 6 && c.ch === chIdx
+    const okCache = !force && c && c.v === VERSION && Array.isArray(c.want) && c.want.length === 6 && c.ch === chIdx
       && (loss - (c.loss || 0)) < 3 && (Date.now() - (c.at || 0)) < REC_TTL
       && c.want.every(u => mobj.has(u));
     if (okCache) {
@@ -476,7 +523,7 @@
     const r = recommend(save, fights, chIdx);
     try {
       localStorage.setItem(REC_KEY, JSON.stringify({
-        want: r.picked.map(p => p.m.uid), at: Date.now(), ch: chIdx, loss,
+        v: VERSION, want: r.picked.map(p => p.m.uid), at: Date.now(), ch: chIdx, loss,
         poolSize: r.poolSize, openAll: r.openAll, restricted: r.restricted, wantStatus: r.wantStatus,
       }));
     } catch (e) {}
@@ -801,6 +848,7 @@
     const adv = save.adv || {};
     const chIdx = (adv.chapter ?? 0) + 1;
     const liveNow = liveFight(save, chIdx);
+    try { sampleRoute(save, chIdx); } catch (e) {}
     const fights = fightsFor(save, chIdx);
     const g = (adv.gyms || {})[adv.chapter] || {};
     let gymLoss = 0;
@@ -1026,17 +1074,17 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.7.0') n.remove();
+      if (n.dataset.pcsV !== '5.7.1') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.7.0';
+  btn.dataset.pcsV = '5.7.1';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.7.0';
+  panel.dataset.pcsV = '5.7.1';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
@@ -1072,6 +1120,7 @@
     const adv = save.adv || {};
     const chIdx = (adv.chapter ?? 0) + 1;
     const ch = chapters[chIdx] || {};
+    try { sampleRoute(save, chIdx); } catch (e) {}
     const fights = fightsFor(save, chIdx);
     const mons = new Map((save.mons || []).map(m => [m.uid, m]));
 
@@ -1269,7 +1318,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.7.0';
+  const VERSION = '5.7.1';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
