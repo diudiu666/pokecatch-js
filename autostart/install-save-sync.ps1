@@ -3,7 +3,8 @@
 
   作用：登录 Windows 后自动以 pythonw 静默启动 save_sync.py，
         监听 127.0.0.1:<Port>，接收篡改猴脚本每 20 秒推来的存档。
-        任务异常退出会自动重试（每 1 分钟，最多 999 次），不弹黑窗口。
+        另外挂一个「每 1 分钟」的守护触发：已经在跑就忽略（不起第二个实例），
+        进程被杀或崩溃后最迟 1 分钟自动拉起。全程无黑窗口、无执行时长上限。
 
   用法：
       powershell -ExecutionPolicy Bypass -File autostart\install-save-sync.ps1
@@ -38,7 +39,14 @@ $user = "$env:USERDOMAIN\$env:USERNAME"
 $action = New-ScheduledTaskAction -Execute $python `
   -Argument ('"{0}" {1}' -f $entry, $Port) `
   -WorkingDirectory $root
-$trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+
+# 触发 1：登录时启动
+$triggerLogon = New-ScheduledTaskTrigger -AtLogOn -User $user
+# 触发 2：每 1 分钟守护一次（IgnoreNew 保证不会重复起进程）
+$triggerKeepAlive = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
+  -RepetitionInterval (New-TimeSpan -Minutes 1) `
+  -RepetitionDuration ([TimeSpan]::FromDays(3650))   # 约 10 年，等同于「一直重复」
+
 $settings = New-ScheduledTaskSettingsSet `
   -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
   -StartWhenAvailable -MultipleInstances IgnoreNew `
@@ -46,14 +54,15 @@ $settings = New-ScheduledTaskSettingsSet `
   -ExecutionTimeLimit ([TimeSpan]::Zero)
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 
-Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger `
+Register-ScheduledTask -TaskName $taskName -Action $action `
+  -Trigger @($triggerLogon, $triggerKeepAlive) `
   -Settings $settings -Principal $principal -Force `
-  -Description "PokeCatch 存档接收服务 (save_sync.py, 127.0.0.1:$Port)，登录后自动启动" | Out-Null
+  -Description "PokeCatch 存档接收服务 (save_sync.py, 127.0.0.1:$Port)，登录自启 + 每分钟守护" | Out-Null
 
 Write-Host "[ok] 已注册计划任务 $taskName"
 Write-Host "     python : $python"
 Write-Host "     入口   : $entry $Port"
-Write-Host "     触发   : $user 登录时"
+Write-Host "     触发   : $user 登录时；之后每 1 分钟守护（已在跑则忽略）"
 
 function Test-Port([int]$p, [int]$timeoutMs = 500) {
   $client = New-Object System.Net.Sockets.TcpClient

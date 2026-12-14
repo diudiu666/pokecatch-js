@@ -90,7 +90,7 @@ powershell -ExecutionPolicy Bypass -File autostart\install-save-sync.ps1
 ```
 
 - 注册计划任务 `PokeCatch-SaveSync`：**当前用户登录时**用 `pythonw.exe` 静默启动 `save_sync.py 8766`，不弹黑窗口；
-- 异常退出按 1 分钟间隔重试（最多 999 次），`MultipleInstances=IgnoreNew` 防止重复实例抢端口，无执行时长上限；
+- 登录时启动，另外挂一个**每 1 分钟**的守护触发：已经在跑就忽略（`MultipleInstances=IgnoreNew`，不会起第二个实例抢端口），进程被杀或崩溃后**最迟 1 分钟自动拉起**，无执行时长上限；
 - 查看状态：`autostart\status-save-sync.ps1`（任务状态 / 端口监听 / 进程 / `live_save.json` 更新时间）；
 - 取消自启：`autostart\uninstall-save-sync.ps1`（加 `-KeepRunning` 则只删任务、不杀进程）；
 - 换端口：`-Port 8766` 注册，同时要改脚本里的推送地址（`stage_template.js` 里 `127.0.0.1:8766`）。
