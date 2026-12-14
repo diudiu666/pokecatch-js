@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.5.2
+// @version      5.5.3
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -77,6 +77,20 @@
       out.push([keys[i], m[0], m[1], m[2], m[3], m[4], m[5]]);
     }
     return out.length ? out : sp[2];
+  }
+
+  // 这只精灵给 boss 挂状态的能力（毒/灼伤）：只算威力>0 的招（0 威力变化招游戏根本不会用）
+  // 游戏里中毒让 boss 特攻 −25%、灼伤让物攻 −25%，还能每回合掉血，打高血量传说很关键
+  function strikeStatus(id, lv, ban) {
+    let best = null;
+    for (const mv of movesFor({ id: id, level: lv, ban: ban })) {
+      const st = mv[4], ch = mv[5] || 0;
+      if (!st || !ch || !(mv[2] > 0)) continue;
+      if (st !== 'poison' && st !== 'burn' && st !== 'paralysis') continue;
+      const v = (st === 'poison' || st === 'burn' ? 2 : 1) * ch;
+      if (!best || v > best.v) best = { status: st, chance: ch, v };
+    }
+    return best;
   }
 
   // 自动禁用：同一属性 + 同一分类里，威力×命中严格更低的招（游戏按伤害选招，永远选不到它）。
@@ -298,6 +312,15 @@
 
     const n = f.foes.length || 1;
     const legendFight = !!f.legend;
+    if (legendFight) {
+      const st = strikeStatus(id, lv, ban);
+      if (st) {
+        // 中毒/灼伤：boss -25% 输出 + 每回合掉血；按命中概率折算成输出加成
+        const extra = (off / n) * (st.status === 'paralysis' ? 0.10 : 0.25) * (st.chance / 100);
+        const sc = off / n + extra - 0.05 * (taken / n);
+        return { s: +sc.toFixed(1), se, t: bestT, worst: worst || 1, maxHit: +maxHit.toFixed(2), strike: st.status };
+      }
+    }
     let s = off / n - (legendFight ? 0.05 : 0.35) * (taken / n);
     // 会被一击打死的，输出再高也不能上（传说战是 DPS 赛跑，不套这条）
     if (!legendFight) {
@@ -387,7 +410,35 @@
       best.sort((a, b) => b.per[0].s - a.per[0].s);
     }
 
-    return { picked: best, poolSize: scored.length, openAll, restricted: box !== all, survival: surv, need };
+    // 传说战：boss 吃「中毒（特攻−25%）」还是「灼伤（物攻−25%）」取决于它主要用特攻还是物攻，
+    // 队里最好留一只会上这个状态的——这比多堆一点输出管用
+    let wantStatus = null;
+    if (fights[0] && fights[0].legend) {
+      const foe = fights[0].foes[0];
+      const bm = foe ? bestMoveOf(foe.id, foe.lv, []) : null;
+      wantStatus = (bm && bm.isSpec) ? 'poison' : 'burn';
+      const capOf = c => {
+        const st = strikeStatus(c.m.id, c.m.level, c.m.ban);
+        return st && (st.status === wantStatus || st.status === 'paralysis') ? st : null;
+      };
+      if (!best.some(capOf)) {
+        let cand = null, candSt = null;
+        for (const c of scored) {
+          if (best.some(x => x.m.uid === c.m.uid)) continue;
+          if (best.some(x => famOf(x.m.id) === famOf(c.m.id))) continue;
+          const st = capOf(c);
+          if (!st) continue;
+          if (!cand || c.per[0].s > cand.per[0].s) { cand = c; candSt = st; }
+        }
+        if (cand && best.length === 6) {
+          // 换掉输出最低、且不是唯一状态源的那只
+          const weakest = best.slice().sort((x, y) => x.per[0].s - y.per[0].s)[0];
+          best = best.filter(x => x.m.uid !== weakest.m.uid).concat([cand]);
+          best.sort((a, b) => b.per[0].s - a.per[0].s);
+        }
+      }
+    }
+    return { picked: best, poolSize: scored.length, openAll, restricted: box !== all, survival: surv, need, wantStatus };
   }
 
   // ---------- 续航：无回复连打，能撑过几场 ----------
@@ -910,17 +961,17 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.5.2') n.remove();
+      if (n.dataset.pcsV !== '5.5.3') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.5.2';
+  btn.dataset.pcsV = '5.5.3';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.5.2';
+  panel.dataset.pcsV = '5.5.3';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
@@ -965,6 +1016,11 @@
     if (legendFight) {
       const hp = legendFight.foes[0] && legendFight.foes[0].hpMult;
       top.appendChild(el('span', 'pcs-sub', (legendFight.foes[0] ? tcn(legendFight.foes[0].sp[1][0]) : '') + (hp ? ' HP×' + hp : '')));
+      const eSt = (((save.adv || {}).battle || {}).enemies || [])[0] || {};
+      if (eSt.status) {
+        const stCn = { poison: '中毒', burn: '灼伤', paralysis: '麻痹', sleep: '睡眠', freeze: '冰冻', confusion: '混乱' };
+        top.appendChild(el('span', 'pcs-sub pcs-good', '已' + (stCn[eSt.status] || eSt.status)));
+      }
     } else {
       if (ch.b) top.appendChild(el('span', 'pcs-sub', ch.b[0] + ' ' + tcn(ch.b[1])));
       if (ch.cap) top.appendChild(el('span', 'pcs-sub', 'Lv≤' + ch.cap));
@@ -990,7 +1046,7 @@
       const left = (typeof e0.hp === 'number' && e0.hp > 0) ? e0.hp : fMax;
       const turns = Math.max(1, b0.turn || 1);
       const meter = b0.meter || {};
-      const dps = sumv(meter.dealt) / turns;
+      const dps = (sumv(meter.dealt) + sumv(meter.dot)) / turns;   // dealt + 状态掉血
       const inc = sumv(meter.taken) / turns;
       const allies = (b0.allies || []).filter(Boolean)
         .map(u => (save.mons || []).filter(m => m.uid === u)[0]).filter(Boolean);
@@ -1097,6 +1153,20 @@
           '队伍残血：' + legendRace.allyHp + ' / ' + legendRace.allyMax + '（' +
           Math.round(legendRace.allyHp / legendRace.allyMax * 100) + '%），血量是带进传说的，先去回复点补满再打'));
       }
+      if (rec.wantStatus) {
+        const wn = rec.wantStatus === 'poison' ? '中毒（boss 特攻 −25%）' : '灼伤（boss 物攻 −25%）';
+        const hasExact = picked.some(p => {
+          const st = strikeStatus(p.m.id, p.m.level, p.m.ban);
+          return st && st.status === rec.wantStatus;
+        });
+        const hasPara = picked.some(p => {
+          const st = strikeStatus(p.m.id, p.m.level, p.m.ban);
+          return st && st.status === 'paralysis';
+        });
+        s2.appendChild(el('div', 'pcs-note ' + (hasExact ? 'pcs-good' : 'pcs-warn'),
+          '这场建议带一只会' + wn + '的招 ' +
+          (hasExact ? '✅ 队里已有' : hasPara ? '⚠ 队里只有麻痹（能减速，但不如中毒实在）' : '⚠ 队里没有，去换个带毒/火系副效果的')));
+      }
       s2.appendChild(el('div', 'pcs-note', '传说战：6 只同时上场，这里不自动换阵（避免刷新打断战斗）'));
     }
     if (!legendFight && wr < 60) s2.appendChild(el('div', 'pcs-note pcs-warn', '首领打不过：换个属性克制的队伍'));
@@ -1133,7 +1203,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.5.2';
+  const VERSION = '5.5.3';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
