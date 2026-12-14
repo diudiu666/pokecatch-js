@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.5.1
+// @version      5.5.2
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -910,22 +910,36 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.5.1') n.remove();
+      if (n.dataset.pcsV !== '5.5.2') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.5.1';
+  btn.dataset.pcsV = '5.5.2';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.5.1';
+  panel.dataset.pcsV = '5.5.2';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
 
   let detailOpen = false;
+
+  // 渲染兜底：任何异常都把面板展开 + 写明原因，避免「点了没反应」
+  function safeRender() {
+    try { render(); } catch (e) {
+      window.__pcsErr = String(e && e.message || e);
+      try {
+        panel.textContent = '';
+        const h = el('div', 'pcs-h');
+        h.appendChild(el('b', '', '换阵'));
+        panel.appendChild(h);
+        panel.appendChild(el('div', 'pcs-sec pcs-bad', '面板出错：' + (e && e.message || e)));
+      } catch (e2) {}
+    }
+  }
 
   function render() {
     const save = readSave();
@@ -965,29 +979,38 @@
     const sv = typeof rec.survival === 'number' ? rec.survival : 0;
     const nd = typeof rec.need === 'number' ? rec.need : 1;
 
-    const nums = el('div', 'pcs-nums');
+    // 传说战：把实时赛跑数据先算好（面板顶部和详情共用，避免作用域错）
+    let legendRace = null;
     if (legendFight) {
-      // 传说/团体战：用战斗里的实时数据算「还差几回合 vs 还能撑几回合」，不猜胜率
       const b0 = (save.adv && save.adv.battle) || {};
       const e0 = (b0.enemies || [])[0] || {};
       const f0 = legendFight.foes[0];
+      const sumv = o => Object.keys(o || {}).reduce((x, k) => x + (o[k] || 0), 0);
       const fMax = maxHpOf(species[f0.id][3][0], f0.lv, 1, (e0.hpMult || 1));
       const left = (typeof e0.hp === 'number' && e0.hp > 0) ? e0.hp : fMax;
-      const sumv = o => Object.keys(o || {}).reduce((x, k) => x + (o[k] || 0), 0);
       const turns = Math.max(1, b0.turn || 1);
       const meter = b0.meter || {};
-      const dps = sumv(meter.dealt) / turns;          // 实测：每回合我方总输出
-      const inc = sumv(meter.taken) / turns;          // 实测：每回合我方总承伤
+      const dps = sumv(meter.dealt) / turns;
+      const inc = sumv(meter.taken) / turns;
       const allies = (b0.allies || []).filter(Boolean)
         .map(u => (save.mons || []).filter(m => m.uid === u)[0]).filter(Boolean);
       const allyHp = allies.reduce((x, m) => x + (m.hp || 0), 0);
+      const allyMax = allies.reduce((x, m) => x + maxHpOf(species[m.id][3][0], m.level, statMult(m), 1), 0);
       const needTurns = dps > 0 ? Math.ceil(left / dps) : 0;
       const canTurns = inc > 0 ? Math.floor(allyHp / inc) : 99;
-      const ok = needTurns > 0 && needTurns <= canTurns;
-      nums.appendChild(el('b', 'pcs-num ' + (ok ? 'pcs-good' : 'pcs-bad'), '~' + needTurns));
+      legendRace = {
+        left: left, fMax: fMax, turns: turns, dps: dps, inc: inc, allyHp: allyHp, allyMax: allyMax,
+        needTurns: needTurns, canTurns: canTurns, ok: needTurns > 0 && needTurns <= canTurns,
+        rage: e0.rage || 0, rageMax: e0.rageMax || 8,
+      };
+    }
+
+    const nums = el('div', 'pcs-nums');
+    if (legendFight && legendRace) {
+      nums.appendChild(el('b', 'pcs-num ' + (legendRace.ok ? 'pcs-good' : 'pcs-bad'), '~' + legendRace.needTurns));
       nums.appendChild(el('span', 'pcs-lab', '回合打完'));
-      nums.appendChild(el('b', 'pcs-num ' + (ok ? 'pcs-good' : 'pcs-bad'), '~' + canTurns));
-      nums.appendChild(el('span', 'pcs-lab', ok ? '回合能撑' : '回合就团灭'));
+      nums.appendChild(el('b', 'pcs-num ' + (legendRace.ok ? 'pcs-good' : 'pcs-bad'), '~' + legendRace.canTurns));
+      nums.appendChild(el('span', 'pcs-lab', legendRace.ok ? '回合能撑' : '回合就团灭'));
     } else {
       nums.appendChild(el('b', 'pcs-num ' + (wr >= 60 ? 'pcs-good' : wr >= 30 ? 'pcs-warn' : 'pcs-bad'), wr + '%'));
       nums.appendChild(el('span', 'pcs-lab', '首领'));
@@ -1029,7 +1052,7 @@
       bar.appendChild(apply);
     }
     const dt = el('button', 'pcs-mini', detailOpen ? '收起' : '详情');
-    dt.onclick = () => { detailOpen = !detailOpen; render(); };
+    dt.onclick = () => { detailOpen = !detailOpen; safeRender(); };
     bar.appendChild(dt);
     panel.appendChild(bar);
 
@@ -1040,7 +1063,7 @@
     s0.appendChild(el('div', 'pcs-note', lastDecide));
     const tg = el('span', 'pcs-note', '开关：自动换阵' + (autoOn() ? ' 开' : ' 关') + '（点此切换）');
     tg.style.cssText = 'cursor:pointer;text-decoration:underline dotted;display:inline-block;margin-top:3px';
-    tg.onclick = () => { localStorage.setItem(AUTO_KEY, autoOn() ? '0' : '1'); render(); };
+    tg.onclick = () => { localStorage.setItem(AUTO_KEY, autoOn() ? '0' : '1'); safeRender(); };
     s0.appendChild(tg);
     s0.appendChild(el('div', 'pcs-note', '当前：' + (save.team || []).map(u => { const m = mons.get(u); return m ? nameOf(m.id) + m.level : '?'; }).join(' ')));
     panel.appendChild(s0);
@@ -1063,44 +1086,44 @@
 
     const s2 = el('div', 'pcs-sec');
     s2.appendChild(el('div', 'pcs-note', '候选 ' + rec.poolSize + ' 只（' + (rec.restricted ? '仅本地区' : '全地区') + '）'));
-    if (legendFight) {
-      const b1 = (save.adv && save.adv.battle) || {};
-      const e1 = (b1.enemies || [])[0] || {};
-      const sumv2 = o => Object.keys(o || {}).reduce((x, k) => x + (o[k] || 0), 0);
-      const tn = Math.max(1, b1.turn || 1);
+    if (legendFight && legendRace) {
       s2.appendChild(el('div', 'pcs-note',
-        '实测：输出 ' + Math.round(sumv2(b1.meter && b1.meter.dealt) / tn) + '/回合，承伤 ' +
-        Math.round(sumv2(b1.meter && b1.meter.taken) / tn) + '/回合，第 ' + tn + ' 回合'));
+        '实测：输出 ' + Math.round(legendRace.dps) + '/回合，承伤 ' + Math.round(legendRace.inc) +
+        '/回合，第 ' + legendRace.turns + ' 回合，首领剩 ' + Math.round(legendRace.left) + '/' + legendRace.fMax));
       s2.appendChild(el('div', 'pcs-note pcs-warn',
-        '怒气 ' + (e1.rage || 0) + '/' + (e1.rageMax || 8) + '：满格那回合 boss 打全体爆发，堆肉没用，要拼输出'));
-      const allyMax = allies.reduce((x, m) => x + maxHpOf(species[m.id][3][0], m.level, statMult(m), 1), 0);
-      if (allyMax > 0 && allyHp < allyMax * 0.6) {
+        '怒气 ' + legendRace.rage + '/' + legendRace.rageMax + '：满格那回合 boss 打全体爆发，堆肉没用，要拼输出'));
+      if (legendRace.allyMax > 0 && legendRace.allyHp < legendRace.allyMax * 0.6) {
         s2.appendChild(el('div', 'pcs-note pcs-bad',
-          '队伍残血：' + allyHp + ' / ' + allyMax + '（' + Math.round(allyHp / allyMax * 100) + '%），' +
-          '血量是带进传说的，先去回复点补满再打'));
+          '队伍残血：' + legendRace.allyHp + ' / ' + legendRace.allyMax + '（' +
+          Math.round(legendRace.allyHp / legendRace.allyMax * 100) + '%），血量是带进传说的，先去回复点补满再打'));
       }
       s2.appendChild(el('div', 'pcs-note', '传说战：6 只同时上场，这里不自动换阵（避免刷新打断战斗）'));
     }
     if (!legendFight && wr < 60) s2.appendChild(el('div', 'pcs-note pcs-warn', '首领打不过：换个属性克制的队伍'));
     if (!legendFight && sv < nd) s2.appendChild(el('div', 'pcs-note pcs-bad', '沿途会掉：可连打 ' + sv + ' 场 < 需 ' + nd + ' 场'));
     const re = el('button', 'pcs-mini', '重新计算');
-    re.onclick = render;
+    re.onclick = safeRender;
     s2.appendChild(re);
     panel.appendChild(s2);
   }
 
   btn.onclick = () => { try {
     if (panel.classList.contains('open')) { panel.classList.remove('open'); return; }
+    // 扩展重新加载/被旧实例摘掉时，把节点挂回去，否则点了看起来没反应
+    try {
+      if (!document.body.contains(btn)) document.body.appendChild(btn);
+      if (!document.body.contains(panel)) document.body.appendChild(panel);
+    } catch (e) {}
+    panel.classList.add('open');          // 先展开，后面算错也至少能看到东西
     try { autoTick(true); } catch (e) {}
-    render();
-    panel.classList.add('open');
+    safeRender();
     } catch (e) { window.__pcsErr = String(e && e.message || e); } 
   };
   // 启动自检：静默跑一遍 render（不展开面板），任何渲染异常都会记录并回传
   setTimeout(function () {
     try {
       window.__pcsSelfTest = true;
-      if (!panel.classList.contains('open')) { render(); window.__pcsPanelOk = true; panel.classList.remove('open'); }
+      if (!panel.classList.contains('open')) { safeRender(); window.__pcsPanelOk = true; panel.classList.remove('open'); }
       else { window.__pcsPanelOk = true; }
     } catch (e) { window.__pcsErr = String(e && e.message || e); }
   }, 2500);
@@ -1110,7 +1133,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.5.1';
+  const VERSION = '5.5.2';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
