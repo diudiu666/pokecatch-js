@@ -39,6 +39,7 @@ PokeCatch（pokecatch-online.app）换阵助手：从游戏代码里提取规则
 | `verify_save.mjs` | 用真实存档复跑推荐与胜率 |
 | `release.ps1` | 发布流水线：构建 → 测试 → 静态闸 → 部署 → 实机验证 → 单实例检查 |
 | `save_sync.py` | 本机接收游戏页面推送的存档（`127.0.0.1:8766`） |
+| `autostart/` | 存档服务开机自启（Windows 计划任务 install / uninstall / status 三个脚本） |
 
 ## 复现游戏 bundle
 
@@ -79,5 +80,21 @@ powershell -ExecutionPolicy Bypass -File release.ps1
 ## 存档读取
 
 游戏存档在 Chrome 的 Local Storage（LevelDB）。插件每 20 秒把存档推送到 `127.0.0.1:8766`，由 `save_sync.py` 写成 `live_save.json`；离线时也可用 `read_save3.cjs` 直接解析 LevelDB 日志。
+
+### 开机自启（Windows 计划任务）
+
+存档服务要常驻，登录后自动拉起：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File autostart\install-save-sync.ps1
+```
+
+- 注册计划任务 `PokeCatch-SaveSync`：**当前用户登录时**用 `pythonw.exe` 静默启动 `save_sync.py 8766`，不弹黑窗口；
+- 异常退出按 1 分钟间隔重试（最多 999 次），`MultipleInstances=IgnoreNew` 防止重复实例抢端口，无执行时长上限；
+- 查看状态：`autostart\status-save-sync.ps1`（任务状态 / 端口监听 / 进程 / `live_save.json` 更新时间）；
+- 取消自启：`autostart\uninstall-save-sync.ps1`（加 `-KeepRunning` 则只删任务、不杀进程）；
+- 换端口：`-Port 8766` 注册，同时要改脚本里的推送地址（`stage_template.js` 里 `127.0.0.1:8766`）。
+
+脚本按 `$PSScriptRoot` 定位仓库根，优先用与 `python.exe` 同目录的 `pythonw.exe`，仓库放哪个盘都不用改路径。
 
 

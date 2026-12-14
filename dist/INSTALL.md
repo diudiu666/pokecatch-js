@@ -25,6 +25,10 @@ python save_sync.py 8766
 ```
 
 游戏页面每 20 秒会把存档 POST 到 `127.0.0.1:8766/save`，落盘为 `live_save.json`。
+
+> 常驻（推荐）：Windows 下注册登录自启，之后不用每次手动开窗口——
+> `powershell -ExecutionPolicy Bypass -File autostart\install-save-sync.ps1`
+> 任务名 `PokeCatch-SaveSync`，状态查询 `autostart\status-save-sync.ps1`，取消 `autostart\uninstall-save-sync.ps1`。
 验证：
 
 ```bash
@@ -46,6 +50,7 @@ node read_save3.cjs     # 生成 save.json
 | 右下角没有「换阵」 | 确认加载的是解压目录（不是 zip），且 `pcs.user.js` 在目录里 |
 | 面板里出现两个按钮 | 篡改猴里还存着旧脚本，删掉它，或让新版自动清理（每 2 秒） |
 | `verify_save.mjs` 说没有 live_save.json | 先启动 `save_sync.py`，再打开游戏等 20 秒 |
+| 重启后 `live_save.json` 不再更新 | 跑 `autostart\status-save-sync.ps1` 看任务/端口；没注册就跑 `install-save-sync.ps1`，端口被旧实例占用就先 `uninstall-save-sync.ps1` |
 
 ## 关于篡改猴
 
