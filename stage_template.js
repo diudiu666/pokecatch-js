@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.14.0
+// @version      5.14.1
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -1178,23 +1178,31 @@
   let navRetries = 0;
 
   function navWatchdog() {
+    // 后台标签/页面还在加载时不做判断，避免误判成“进不去游戏”
+    if (document.visibilityState && document.visibilityState !== 'visible') return;
     if (gameLoaded()) {
       try { sessionStorage.removeItem('pcs-nav-tries'); sessionStorage.removeItem('pcs-nav-at'); } catch (e) {}
       return;
     }
-    // 优先点游戏自己的「重试」，比整页刷新更快也更温和
     const rb = retryButton();
-    if (rb && Date.now() - lastRetryAt > 10000) {
-      lastRetryAt = Date.now();
-      try { rb.click(); navRetries++; window.__pcsRetries = navRetries; } catch (e) {}
+    // 1) 游戏自己报了「加载失败」：点它的重试按钮（10 秒最多一次）
+    if (rb) {
+      if (Date.now() - lastRetryAt > 10000) {
+        lastRetryAt = Date.now();
+        try { rb.click(); navRetries++; window.__pcsRetries = navRetries; } catch (e) {}
+      }
       return;
     }
+    // 2) 页面都没加载完就再等等
+    if (document.readyState !== 'complete') return;
+
     let tries = 0, lastAt = 0;
     try {
       tries = parseInt(sessionStorage.getItem('pcs-nav-tries') || '0', 10) || 0;
       lastAt = parseInt(sessionStorage.getItem('pcs-nav-at') || '0', 10) || 0;
     } catch (e) {}
-    const wait = Math.min(300000, 30000 * Math.pow(2, tries));   // 30s,60s,120s,240s,300s 封顶
+    // 3) 兜底整页重载：首次 90 秒，之后指数退避，最多 10 分钟一次
+    const wait = Math.min(600000, 90000 * Math.pow(2, tries));
     const since = Date.now() - Math.max(LOAD_AT, lastAt);
     if (since < wait) return;
     try {
@@ -1542,7 +1550,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.14.0';
+  const VERSION = '5.14.1';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
