@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.8.0
+// @version      5.9.0
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -17,7 +17,7 @@
   'use strict';
 
   const DATA = /*__DATA__*/;
-  const { species, chapters, chart, fam, trashPool, trashUnknown, needFights, cfg } = DATA;
+  const { species, chapters, chart, fam, trashPool, trashUnknown, needFights, cfg, routeMix, routeN, routeCls } = DATA;
   const MV = DATA.mv || {};            // 招式表：key -> [type, power, isSpec, status, chance]
   const LEARN = DATA.learn || {};      // 物种 -> [[等级, 招式key], ...]（游戏 POKEDEX.learn）
 
@@ -52,6 +52,9 @@
   };
 
   // ---------- 关卡 ----------
+  const RMIX = routeMix || {};      // 章 → [[物种, 概率], ...]
+  const RN = routeN || {};          // 章 → 沿途训练家场数
+  const RCLS = routeCls || {};      // 章 → [[职业, 场数, [属性]], ...]
   // 这只精灵「此刻真正能用」的招式：等级门槛 + 存档 ban（复刻游戏 learnOf()）
   // 游戏规则：ban 过滤后若连一只「已学会且威力>0」的招都不剩，会整体回退 —— 禁用等于没生效。
   function movesFor(mon) {
@@ -227,6 +230,22 @@
     };
   }
 
+  // 沿途目标（完整模型）：每场训练家用哪个职业、该职业能出哪些属性、从哪个区域池按权重抽，
+  // 全部来自游戏数据（STORY.CHAPTERS[].steps + CLASS_TYPES + 遇敌表），不是瞎平均
+  function routeModelFight(save, chIdx) {
+    const mix = RMIX[chIdx];
+    const c = chapters[chIdx] || {};
+    if (!mix || !mix.length) return null;
+    const lv = Math.max(5, c.ace || c.cap || 50);
+    const foes = mix.slice(0, 6).map(e => ({ id: e[0], lv: lv, sp: species[e[0]] })).filter(f => f.sp);
+    if (!foes.length) return null;
+    const tw = trashWeight(save, chIdx);
+    return {
+      i: chIdx, name: '沿途模型（' + (RN[chIdx] || '?') + ' 场）', who: '', cap: c.cap || 100, r: c.r,
+      foes: foes, w: tw.w, trash: true, why: tw.why, model: true,
+    };
+  }
+
   // 沿途训练家：用该章区域的真实遇敌池（游戏 trainerFor 就是从这取池），按职业属性过滤
   function trashFight(save, chIdx) {
     const pool = (trashPool && trashPool[chIdx]) || null;
@@ -266,7 +285,7 @@
     if (live && live.legend) return [Object.assign({}, live, { w: 1 })];
     const boss = live ? [live] : buildFights(chIdx);
     const out = boss.map(f => ({ ...f, w: 1 }));
-    const tf = routeFightFromSamples(save, chIdx) || trashFight(save, chIdx);
+    const tf = routeModelFight(save, chIdx) || routeFightFromSamples(save, chIdx) || trashFight(save, chIdx);
     if (tf) out.push(tf);
     const lt = liveTrashFight(save, chIdx);
     // 当前这一场只做展示：单场对手每场都不同，参与打分会让推荐来回跳
@@ -583,18 +602,23 @@
     const lv = Math.max(5, c.ace || c.cap || 50);
     const need = Math.max(1, ((needFights && needFights[chIdx]) || {}).need || 1);
     const limit = maxFights || (need + 2);
+    const mix = RMIX[chIdx];
+    // 固定种子：同一章同一队伍每次算出来一样（可复现），但按真实概率抽对手
+    let seed = 1234567 + chIdx * 7919;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const draw = () => {
+      if (!mix || !mix.length) return pool[(Math.random() * pool.length) | 0];
+      let r = rnd();
+      for (const e of mix) { r -= e[1]; if (r <= 0) return e[0]; }
+      return mix[0][0];
+    };
     let A = team.map(m => ({ id: m.id, lv: m.level, hp: maxHpOf(species[m.id][3][0], m.level, statMult(m), 1) }));
     let fought = 0;
     for (let f = 0; f < limit; f++) {
       // 用池子里最强的几只（按种族值总和降序），避免鲤鱼王这类打不死人的把续航算虚高
-      const ranked = pool.slice().sort((a, b) => {
-        const sa = species[a] ? species[a][3].reduce((x, y) => x + y, 0) : 0;
-        const sb = species[b] ? species[b][3].reduce((x, y) => x + y, 0) : 0;
-        return sb - sa;
-      });
       const foes = [];
       for (let k = 0; k < 3; k++) {
-        const id = ranked[(f + k) % ranked.length];
+        const id = draw();
         if (!id || !species[id]) continue;
         foes.push({ id, lv, hp: maxHpOf(species[id][3][0], lv, 1, 1) });
       }
@@ -1119,17 +1143,17 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.8.0') n.remove();
+      if (n.dataset.pcsV !== '5.9.0') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.8.0';
+  btn.dataset.pcsV = '5.9.0';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.8.0';
+  panel.dataset.pcsV = '5.9.0';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
@@ -1302,6 +1326,13 @@
     const s2 = el('div', 'pcs-sec');
     s2.appendChild(el('div', 'pcs-note', (rec.pinned ? (rec.pinNote || '方案锁定中') : '新方案（刚重算）') +
       ' · 换章 / 锁定成员不在 / 新方案好 10% 以上 / 续航不达标 才换 · 可点「重新计算」强制'));
+    if (RMIX[chIdx] && RMIX[chIdx].length) {
+      const clsTxt = (RCLS[chIdx] || []).slice(0, 4)
+        .map(x => x[0] + (x[2] && x[2].length ? '(' + x[2].join('/') + ')' : '') + '×' + x[1]).join(' ');
+      const mixTxt = RMIX[chIdx].slice(0, 5).map(e => nameOf(e[0]) + ' ' + Math.round(e[1] * 100) + '%').join(' / ');
+      s2.appendChild(el('div', 'pcs-note', '沿途模型：' + (RN[chIdx] || '?') + ' 场 · ' + (clsTxt || '无职业数据')));
+      s2.appendChild(el('div', 'pcs-note', '最可能遇到：' + mixTxt));
+    }
     if (legendFight && legendRace) {
       s2.appendChild(el('div', 'pcs-note',
         '实测：输出 ' + Math.round(legendRace.dps) + '/回合，承伤 ' + Math.round(legendRace.inc) +
@@ -1313,7 +1344,7 @@
           '队伍残血：' + legendRace.allyHp + ' / ' + legendRace.allyMax + '（' +
           Math.round(legendRace.allyHp / legendRace.allyMax * 100) + '%），血量是带进传说的，先去回复点补满再打'));
       }
-      if (rec.wantStatus) {
+    if (rec.wantStatus) {
         const wn = rec.wantStatus === 'poison' ? '中毒（boss 特攻 −25%）' : '灼伤（boss 物攻 −25%）';
         const hasExact = picked.some(p => {
           const st = strikeStatus(p.m.id, p.m.level, p.m.ban);
@@ -1363,7 +1394,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.8.0';
+  const VERSION = '5.9.0';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}

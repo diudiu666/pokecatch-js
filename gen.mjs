@@ -172,6 +172,87 @@ d.STORY.CHAPTERS.forEach((c, i) => {
 });
 
 
+// ---------- 完整沿途模型 ----------
+// 每章的 route 步：trainers = 训练家数量，classes = 该路段职业，areas = 遇敌区域。
+// 职业 → 允许属性（CLASS_TYPES）；训练家从区域池里按权重抽，再按职业属性过滤。
+// 这样能得到「这一章沿途到底会出现哪些精灵、多大概率」，而不是拿一整章的池子瞎平均。
+const CT = d.STORY.CLASS_TYPES || {};
+const SPEC_TYPES = {};
+for (const p of d.POKEDEX) SPEC_TYPES[p.id] = p.types || [];
+// 遇敌表里只有「区域」级的 key（xxx-area），而 STORY 的 route 步常引用具体楼层（xxx-1f / xxx-b1f）。
+// 这里按「从右往左砍掉楼层/方位，再补 -area」逐级回退，尽量把楼层映射到它所属的区域池。
+const ENCD_ALL = ENC || d.ENCOUNTERS || {};
+// 遇敌表的 key 分「带前缀」（dppt:xxx-area）和「不带前缀」两种，建个别名表统一处理
+const ENC_ALIAS = (() => {
+  const m = {};
+  for (const k of Object.keys(ENCD_ALL)) m[k.replace(/^[a-z0-9]+:/, '')] = ENCD_ALL[k];
+  return m;
+})();
+function encRowsOf(area) {
+  const a = String(area || '');
+  const bare = a.replace(/^[a-z0-9]+:/, '');
+  if (ENCD_ALL[a]) return ENCD_ALL[a];
+  if (ENC_ALIAS[bare]) return ENC_ALIAS[bare];
+  const parts = bare.split('-');
+  for (let i = parts.length; i >= 1; i--) {
+    const k = parts.slice(0, i).join('-') + '-area';
+    if (ENC_ALIAS[k]) return ENC_ALIAS[k];
+    if (ENCD_ALL[k]) return ENCD_ALL[k];
+  }
+  return [];
+}
+function areaPool(areas) {
+  const acc = new Map();
+  for (const a of areas || []) {
+    for (const e of encRowsOf(a)) {
+      const id = e[0], w = e[3] || 1;
+      if (!SPEC_TYPES[id]) continue;
+      acc.set(id, (acc.get(id) || 0) + w);
+    }
+  }
+  return acc;
+}
+const normTypes = v => (v ? (Array.isArray(v) ? v : String(v).split('/')) : null);
+const routeMix = {};      // 章 → [[物种, 概率], ...]（前 14）
+const routeN = {};        // 章 → 沿途训练家总数
+const routeCls = {};      // 章 → [[职业, 场数, [属性...]], ...]（展示用）
+d.STORY.CHAPTERS.forEach((c, i) => {
+  const ch = i + 1;
+  let totalN = 0;
+  const acc = new Map();
+  const clsAcc = new Map();
+  for (const st of (c.steps || [])) {
+    if (st.kind !== 'route' || !(st.trainers > 0)) continue;
+    const n = st.trainers;
+    totalN += n;
+    const pool = areaPool(st.areas);
+    if (!pool.size) continue;
+    const classes = (st.classes || []).filter(Boolean);
+    const clsP = classes.length ? 1 / classes.length : 1;
+    const parts = classes.length ? classes.map(cl => ({ cl, ty: normTypes(CT[cl]), ents: [...pool.entries()] }))
+      : [{ cl: '', ty: null, ents: [...pool.entries()] }];
+    for (const pt of parts) {
+      const ents = pt.ty ? pt.ents.filter(([id]) => (SPEC_TYPES[id] || []).some(t => pt.ty.indexOf(t) >= 0)) : pt.ents;
+      const sum = ents.reduce((x, e) => x + e[1], 0) || 1;
+      for (const [id, w] of ents) acc.set(id, (acc.get(id) || 0) + n * clsP * (w / sum));
+      if (pt.cl) {
+        const key = pt.cl;
+        const cur = clsAcc.get(key) || { n: 0, ty: pt.ty || [] };
+        cur.n += n * clsP;
+        clsAcc.set(key, cur);
+      }
+    }
+  }
+  if (totalN && acc.size) {
+    const sum = [...acc.values()].reduce((a, b) => a + b, 0) || 1;
+    routeMix[ch] = [...acc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14)
+      .map(e => [e[0], Math.round(e[1] / sum * 1000) / 1000]);
+    routeN[ch] = totalN;
+    routeCls[ch] = [...clsAcc.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 6)
+      .map(e => [e[0], Math.round(e[1].n * 10) / 10, e[1].ty]);
+  }
+});
+
 // 两次回复点之间最多的训练家战斗数（章节内的连续消耗要求）
 const needFights = {};
 d.STORY.CHAPTERS.forEach((c, i) => {
@@ -197,9 +278,9 @@ const cfg = {
   THAW_CHANCE: d.CONFIG.THAW_CHANCE ?? 0.2,
 };
 
-const json = JSON.stringify({ species, chapters, chart, fam, trashPool, trashUnknown, needFights, cfg, mv: mvTab, learn });
+const json = JSON.stringify({ species, chapters, chart, fam, trashPool, trashUnknown, needFights, cfg, mv: mvTab, learn, routeMix, routeN, routeCls });
 console.log('payload bytes:', json.length);
-console.log('有沿途池的章节:', Object.keys(trashPool).length, '| 含未知职业的章节:', Object.keys(trashUnknown).length);
+console.log('有沿途池的章节:', Object.keys(trashPool).length, '| 含未知职业的章节:', Object.keys(trashUnknown).length, '| 沿途模型章节:', Object.keys(routeMix).length);
 const tpl = fs.readFileSync('stage_template.js', 'utf8');
 const out = tpl.replace('/*__DATA__*/', json);
 fs.writeFileSync('pokecatch-stage.user.js', out, 'utf8');

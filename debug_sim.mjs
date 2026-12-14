@@ -11,9 +11,9 @@ const src = fs.readFileSync('stage_template.js', 'utf8');
 const a = src.indexOf('// ---------- 关卡 ----------');
 const b = src.indexOf('// ---------- 写入 / 自动 ----------');
 const block = src.slice(a, b).replace(/^\/\/ -+ .* -+$/gm, '');
-const fn = new Function('species', 'chapters', 'chart', 'eff', 'fam', 'trashPool', 'trashUnknown', 'needFights', 'cfg', 'MV', 'LEARN',
+const fn = new Function('species', 'chapters', 'chart', 'eff', 'fam', 'trashPool', 'trashUnknown', 'needFights', 'cfg', 'MV', 'LEARN', 'routeMix', 'routeN', 'routeCls',
   block + '\nreturn { simulate, winRate, statusEffect, controlOf, bestMoveOf, dmgOf, maxHpOf, statOf, statMult };');
-const M = fn(species, chapters, chart, eff, fam, trashPool, trashUnknown, needFights, cfg, BDATA.mv || {}, BDATA.learn || {});
+const M = fn(species, chapters, chart, eff, fam, trashPool, trashUnknown, needFights, cfg, BDATA.mv || {}, BDATA.learn || {}, BDATA.routeMix || {}, BDATA.routeN || {}, BDATA.routeCls || {});
 
 const mine = [{ id: 260, level: 72 }, { id: 82, level: 72 }];
 const foes = [{ id: 73, lv: 70, sp: species[73] }, { id: 73, lv: 70, sp: species[73] }];

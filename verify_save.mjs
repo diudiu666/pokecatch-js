@@ -27,9 +27,9 @@ const a = src.indexOf('// ---------- 关卡 ----------');
 const b = src.indexOf('// ---------- 写入 / 自动 ----------');
 const block = src.slice(a, b).replace(/^\/\/ -+ .* -+$/gm, '');
 
-const fn = new Function('species', 'chapters', 'chart', 'eff', 'fam', 'trashPool', 'trashUnknown', 'needFights', 'cfg', 'MV', 'LEARN',
+const fn = new Function('species', 'chapters', 'chart', 'eff', 'fam', 'trashPool', 'trashUnknown', 'needFights', 'cfg', 'MV', 'LEARN', 'routeMix', 'routeN', 'routeCls',
   block + '\nreturn { buildFights, recommend, winRate, liveFight, fightsFor, trashFight };');
-const { buildFights, recommend, winRate, liveFight, fightsFor, trashFight } = fn(species, chapters, chart, eff, fam, trashPool, trashUnknown, needFights, cfg, BDATA.mv || {}, BDATA.learn || {});
+const { buildFights, recommend, winRate, liveFight, fightsFor, trashFight } = fn(species, chapters, chart, eff, fam, trashPool, trashUnknown, needFights, cfg, BDATA.mv || {}, BDATA.learn || {}, BDATA.routeMix || {}, BDATA.routeN || {}, BDATA.routeCls || {});
 
 const ch = SAVE.adv.chapter + 1;   // 存档里是 0 基
 // 直接用插件自己的 liveFight：只有首领战才按实时敌人，小怪一律回落到章节首领
