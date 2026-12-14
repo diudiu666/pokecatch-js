@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PokeCatch 换阵建议
 // @namespace    pokecatch.stage.panel
-// @version      5.6.0
+// @version      5.6.1
 // @description  按当前关卡（联盟为五连战）用伤害模型从 box 里算最优六人：含招式威力、攻防、等级；只读，失败后才建议换阵
 // @description  仅供学习交流，不得商用；数据版权归原作者，如有侵权请联系删除；运行依托篡改猴（Tampermonkey）
 // 声明：本脚本仅用于个人学习与研究，不提供任何游戏内作弊服务，也不修改游戏本身的战绩。
@@ -363,7 +363,7 @@
       for (let i = 0; i < fights.length; i++) {
         const ss = sel.map(x => x.per[i].s).sort((a, b) => b - a);
         const w = [1, 0.7, 0.5, 0.35, 0.22, 0.12];
-        const fw = fights[i].w || 1;
+        const fw = (typeof fights[i].w === 'number') ? fights[i].w : 1;   // 注意：w=0 也要生效（||1 会把它吃掉）
         for (let k = 0; k < w.length; k++) sum += (ss[k] || 0) * w[k] * fw;
       }
       return sum;
@@ -984,17 +984,17 @@
   // 若页面上已有旧实例（例如篡改猴里存着的旧版），先清掉，保证只留本版
   function killOld() {
     document.querySelectorAll('#pcs-btn,#pcs-panel').forEach(n => {
-      if (n.dataset.pcsV !== '5.6.0') n.remove();
+      if (n.dataset.pcsV !== '5.6.1') n.remove();
     });
   }
   killOld();
   setInterval(killOld, 2000);
   const btn = el('button', '', '换阵');
   btn.id = 'pcs-btn';
-  btn.dataset.pcsV = '5.6.0';
+  btn.dataset.pcsV = '5.6.1';
   const panel = el('div', '');
   panel.id = 'pcs-panel';
-  panel.dataset.pcsV = '5.6.0';
+  panel.dataset.pcsV = '5.6.1';
   document.body.appendChild(btn);
   document.body.appendChild(panel);
 
@@ -1019,7 +1019,7 @@
     const save = readSave();
     panel.textContent = '';
     const head = el('div', 'pcs-h');
-    head.appendChild(el('b', '', '换阵'));
+    head.appendChild(el('b', '', '换阵 v' + VERSION));
     const x = el('span', 'pcs-x', '✕');
     x.onclick = () => panel.classList.remove('open');
     head.appendChild(x);
@@ -1226,7 +1226,7 @@
     setTimeout(function () { try { btn.click(); } catch (e) {} }, 1500);
   }
 
-  const VERSION = '5.6.0';
+  const VERSION = '5.6.1';
   // 痕迹：记录刷新前最后执行的动作，用于判断是谁触发了刷新
   function pcsTrace(msg) { try { localStorage.setItem('pcs-trace', msg + '@' + Date.now()); } catch (e) {} }
   try { if (!window.__pcsPageId) window.__pcsPageId = Math.random().toString(36).slice(2, 8); localStorage.setItem('pcs-pageid', window.__pcsPageId); } catch (e) {}
