@@ -18,6 +18,9 @@
 
   const DATA = /*__DATA__*/;
   const { species, chapters, chart, fam, trashPool, trashUnknown, needFights, cfg } = DATA;
+  const MV = DATA.mv || {};            // 招式表：key -> [type, power, isSpec, status, chance]
+  const LEARN = DATA.learn || {};      // 物种 -> [[等级, 招式key], ...]（游戏 POKEDEX.learn）
+
 
   const TYPE_CN = {
     normal: '一般', fire: '火', water: '水', electric: '电', grass: '草', ice: '冰',
@@ -49,6 +52,33 @@
   };
 
   // ---------- 关卡 ----------
+  // 这只精灵「此刻真正能用」的招式：等级门槛 + 存档 ban（复刻游戏 learnOf()）
+  // 游戏规则：ban 过滤后若连一只「已学会且威力>0」的招都不剩，会整体回退 —— 禁用等于没生效。
+  function movesFor(mon) {
+    const sp = mon && species[mon.id];
+    if (!sp) return [];
+    const list = mon.id != null ? LEARN[mon.id] : null;
+    if (!list || !list.length) return sp[2];
+    const lv = mon.level || 1;
+    const at = [];
+    for (let i = 0; i < list.length; i++) if (list[i][0] <= lv) at.push(list[i][1]);
+    if (!at.length) return sp[2];
+    const ban = mon.ban || [];
+    let keys = at;
+    if (ban.length) {
+      const un = at.filter(k => ban.indexOf(k) < 0);
+      const hasPower = un.some(k => ((MV[k] || [])[1] || 0) > 0);
+      keys = hasPower ? un : at;                  // 和游戏一致的回退：没有可用招就忽略 ban
+    }
+    const out = [];
+    for (let i = 0; i < keys.length; i++) {
+      const m = MV[keys[i]];
+      if (!m) continue;
+      out.push([keys[i], m[0], m[1], m[2], m[3], m[4], m[5]]);
+    }
+    return out.length ? out : sp[2];
+  }
+
   // 章节显示名：用游戏里的说法（地区名 + 地区内第几章）
   const chLabel = idx => {
     const c = chapters[idx];
@@ -185,9 +215,10 @@
   }
   // ---------- 伤害模型 ----------
   // 输出：s=综合分，se=能克制的敌人数，t=主力输出属性，worst=最坏承受倍率
-  function scoreOf(id, lv, f) {
+  function scoreOf(id, lv, f, ban) {
     const sp = species[id];
     if (!sp) return { s: 0, se: 0, t: null, worst: 1 };
+    const myMoves = movesFor({ id: id, level: lv, ban: ban });
     const mine = sp[3];                     // hp,atk,def,spa,spd,spe
     const myTypes = sp[1];
     const myMaxHp = Math.max(1, maxHpOf(sp[3][0], lv, 1, 1));
@@ -197,7 +228,7 @@
       const fst = foe.sp[3];
       // 我打它：每个属性只取最强招
       let bm = { v: 0, e: 0, t: null };
-      for (const mv of sp[2]) {
+      for (const mv of myMoves) {
         const t = mv[1], p = mv[2], isSpec = mv[3];
         if (!p) continue;
         const e = eff(t, foe.sp[1]);
@@ -213,7 +244,7 @@
       if (bm.v > bestV) { bestV = bm.v; bestT = bm.t; }
       // 它打我
       let im = 0;
-      for (const mv of foe.sp[2]) {
+      for (const mv of movesFor({ id: foe.id, level: foe.lv })) {
         const t = mv[1], p = mv[2], isSpec = mv[3];
         if (!p) continue;
         const e = eff(t, myTypes);
@@ -263,7 +294,7 @@
     // 严格跟随上阵界面的锁：未通关本区联盟前，只有本地区的精灵能上（不足 6 只就只推可用的那几只）
     const box = (regKey && !openAll) ? all.filter(m => !m.reg || m.reg === regKey) : all;
     const scored = box.map(m => ({
-      m, per: fights.map(f => scoreOf(m.id, m.level, f)),
+      m, per: fights.map(f => scoreOf(m.id, m.level, f, m.ban)),
     }));
     const obj = sel => {
       let sum = 0;
@@ -295,7 +326,7 @@
     picked.sort((a, b) => b.per[0].s - a.per[0].s);
 
     // 续航优化：等级到上限仍反复阵亡时，优先保证「两回复点之间能连打下来」
-    const teamOf = sel => sel.map(c => ({ id: c.m.id, level: c.m.level }));
+    const teamOf = sel => sel.map(c => ({ id: c.m.id, level: c.m.level, ban: c.m.ban }));
     const need = Math.max(1, ((needFights && needFights[chIdx]) || {}).need || 1);
     let best = picked;
     let bestScore = obj(picked);
@@ -373,29 +404,30 @@
   const maxHpOf = (baseHp, lv, mult, hpMult) =>
     Math.floor(hpStatOf(baseHp, lv, mult) * Math.min(2.5, 1 + 1.5 * lv / 100) * 1.1 * (hpMult || 1));
 
-  function bestMoveOf(id, foeTypes) {
+  function bestMoveOf(id, lv, foeTypes, ban) {
     const sp = species[id];
     if (!sp) return null;
     let best = null;
-    for (const mv of sp[2]) {
+    for (const mv of movesFor({ id: id, level: lv, ban: ban })) {
       const t = mv[1], power = mv[2], isSpec = mv[3];
       if (!power) continue;
       const e = eff(t, foeTypes);
       if (e <= 0) continue;
       const stab = sp[1].includes(t) ? 1.5 : 1;
       const v = power * e * stab;
-      if (!best || v > best.v) best = { t, power, isSpec, e, v, status: mv[4], chance: mv[5] };
+      const acc = mv[6] == null ? 100 : mv[6];
+      if (!best || v > best.v) best = { t, power, isSpec, e, v, status: mv[4], chance: mv[5], acc };
     }
     return best;
   }
 
   // 控制招的期望收益（状态机制来自游戏代码：睡眠 1-3 回合、麻痹 25%/3 回合、中毒灼伤 5 回合每回合 1/8）
   const STATUS_RANK = { sleep: 6, paralysis: 5, freeze: 4, confusion: 3, tri: 3, poison: 2, burn: 1 };
-  function controlOf(id) {
+  function controlOf(id, lv, ban) {
     const sp = species[id];
     if (!sp) return null;
     let best = null;
-    for (const mv of sp[2]) {
+    for (const mv of movesFor({ id: id, level: lv, ban: ban })) {
       const st = mv[4], ch = mv[5] || 0;
       if (!st || !ch) continue;
       const v = (STATUS_RANK[st] || 0) * 100 + ch;
@@ -405,8 +437,8 @@
   }
 
   // 换算成「敌方停手回合数」与「持续伤害占最大血量的比例」
-  function statusEffect(id) {
-    const c = controlOf(id);
+  function statusEffect(id, lv, ban) {
+    const c = controlOf(id, lv, ban);
     if (!c) return { skip: 0, dot: 0 };
     const pr = c.chance / 100;
     if (c.status === 'sleep') return { skip: 2 * pr, dot: 0 };
@@ -417,24 +449,43 @@
     return { skip: 0, dot: 0 };
   }
 
-  function dmgOf(atkId, atkLv, defId, defLv, mult, mulA, mulD) {
+  // 固定种子的 mulberry32：同一场战斗每次模拟结果一致（可复现），但保留会心/命中/浮动
+  function makeRng(seed) {
+    let a = (seed >>> 0) || 1;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function dmgOf(atkId, atkLv, defId, defLv, mult, mulA, mulD, atkBan, rnd) {
     const A = species[atkId], D = species[defId];
     if (!A || !D) return 1;
-    const mv = bestMoveOf(atkId, D[1]);
+    const mv = bestMoveOf(atkId, atkLv, D[1], atkBan);
     if (!mv) return 1;
     const a = statOf(mv.isSpec ? A[3][3] : A[3][1], atkLv, mulA);
     const dd = statOf(mv.isSpec ? D[3][4] : D[3][2], defLv, mulD);
+    const acc = mv.acc == null ? 100 : mv.acc;
+    if (rnd && rnd() * 100 > acc) return 0;                       // 未命中
     const raw = (2 * atkLv / 5 + 2) * mv.power * a / Math.max(1, dd) / 50 + 2;
     const stab = A[1].includes(mv.t) ? 1.5 : 1;
-    return Math.max(1, Math.floor(raw * stab * mv.e * Math.pow(1.06, atkLv - defLv) * (mult || 1)));
+    let d = Math.floor(raw * stab * mv.e * Math.pow(1.06, atkLv - defLv) * (mult || 1));
+    if (rnd) {
+      if (rnd() < 1 / 16) d = Math.floor(d * 1.5);                // 会心
+      d = Math.floor(d * (0.85 + rnd() * 0.15));                  // 伤害浮动 0.85~1.00
+    }
+    return Math.max(1, d);
   }
 
   // 简化 1v1 顺序战，返回是否胜利
-  function simulate(mine, foes, foeHpMult, foeDmg) {
+  function simulate(mine, foes, foeHpMult, foeDmg, rnd) {
     const A = mine.map(m => {
       const mu = statMult(m);
       const mx = maxHpOf(species[m.id][3][0], m.level, mu, 1);
-      return { id: m.id, lv: m.level, mul: mu, hp: mx, max: mx };
+      return { id: m.id, lv: m.level, mul: mu, hp: mx, max: mx, ban: m.ban };
     });
     const B = foes.map(f => {
       const sp = species[f.id];
@@ -447,18 +498,19 @@
       const spA = species[a.id], spB = species[b.id];
       // 新上场的一对：结算一次控制招（停手回合数 + 持续伤害）
       if (a.fresh !== false) {
-        const se = statusEffect(a.id), foeSe = statusEffect(b.id);
+        const se = statusEffect(a.id, a.lv, a.ban), foeSe = statusEffect(b.id, b.lv);
         b.skipLeft = (b.skipLeft || 0) + se.skip;
         a.skipLeft = (a.skipLeft || 0) + foeSe.skip;
         if (se.dot > 0) b.hp -= Math.min(b.hp - 1, Math.round(b.max * se.dot));
         if (foeSe.dot > 0) a.hp -= Math.min(a.hp - 1, Math.round(a.max * foeSe.dot));
         a.fresh = false;
       }
-      const first = statOf(spA[3][5], a.lv) >= statOf(spB[3][5], b.lv);
-      const hitA = () => { b.hp -= dmgOf(a.id, a.lv, b.id, b.lv, 1, a.mul, b.mul); };
+      const sa = statOf(spA[3][5], a.lv), sb = statOf(spB[3][5], b.lv);
+      const first = sa > sb || (sa === sb && (!rnd || rnd() < 0.5));
+      const hitA = () => { b.hp -= dmgOf(a.id, a.lv, b.id, b.lv, 1, a.mul, b.mul, a.ban, rnd); };
       const hitB = () => {
         if (b.skipLeft > 0) { b.skipLeft -= 1; return; }    // 被控制，跳过这一回合
-        a.hp -= dmgOf(b.id, b.lv, a.id, a.lv, foeDmg, b.mul, a.mul);
+        a.hp -= dmgOf(b.id, b.lv, a.id, a.lv, foeDmg, b.mul, a.mul, null, rnd);
       };
       if (first) { hitA(); if (b.hp > 0) hitB(); } else { hitB(); if (a.hp > 0) hitA(); }
       if (a.hp <= 0) i++;
@@ -473,8 +525,11 @@
     if (Array.isArray(live) && live[0] && typeof live[0].hpMult === 'number') hpMult = live[0].hpMult;
     if (!mine.length || !foes.length) return 0;
     let w = 0;
-    for (let k = 0; k < 40; k++) if (simulate(mine, foes, hpMult, dmg)) w++;
-    return Math.round(w / 40 * 100);
+    const base = (mine[0] && mine[0].id ? mine[0].id : 1) * 7919 + (foes[0] && foes[0].id ? foes[0].id : 1) * 104729
+      + (mine.length ? mine.reduce((x, m) => x + (m.level || 0), 0) : 0) * 31;
+    const RUNS = 120;
+    for (let k = 0; k < RUNS; k++) if (simulate(mine, foes, hpMult, dmg, makeRng(base + k * 2654435761))) w++;
+    return Math.round(w / RUNS * 100);
   }
   // ---------- 写入 / 自动 ----------
   const AUTO_KEY = 'pcs-auto2';
@@ -812,11 +867,11 @@
     }
     s2.appendChild(el('div', 'pcs-note', `候选 ${poolSize} 只（${restricted ? "仅本地区" : openAll ? "全地区·本区联盟已通关" : "全 box"}，Lv≥5）`));
     // 胜率预估（用游戏真实伤害公式模拟）
-    const wr = winRate(picked.map(p => ({ id: p.m.id, level: p.m.level })), fights[0].foes, save);
+    const wr = winRate(picked.map(p => ({ id: p.m.id, level: p.m.level, ban: p.m.ban })), fights[0].foes, save);
     const s2b = el('div', 'pcs-sec');
     s2b.appendChild(el('div', 'pcs-t', '预计胜率'));
     s2b.appendChild(el('div', wr >= 60 ? 'pcs-good' : wr >= 30 ? 'pcs-warn' : 'pcs-bad',
-      `${wr}%（按游戏伤害公式模拟 40 次）`));
+      `${wr}%（首领战；120 次随机模拟，含命中/会心/伤害浮动）`));
     if (wr < 60) {
       const hi = picked.length ? Math.max(...picked.map(p => p.m.level)) : 0;
       s2b.appendChild(el('div', 'pcs-note',
@@ -829,7 +884,8 @@
     if (sv != null && nd != null) {
       const okSurv = sv >= nd;
       s2b.appendChild(el('div', 'pcs-note',
-        '续航：无回复可连打 ' + sv + ' 场 / 本段需 ' + nd + ' 场' + (okSurv ? ' ✅' : ' ⚠ 可能撑不到下一个回复点')));
+        '续航：无回复可连打 ' + sv + ' 场 / 本段需 ' + nd + ' 场' + (okSurv ? ' ✅' : ' ⚠ 撑不到下一个回复点——沿途会掉')));
+      if (sv < nd && wr >= 60) s2b.appendChild(el('div', 'pcs-note', '注意：首领战没问题，打不过的是沿途连战（上面这行才是关键）。'));
     }
     panel.appendChild(s2b);
 
@@ -850,7 +906,7 @@
       row.appendChild(el('span', 'pcs-l', `${sp[0]} ${p.m.level}`));
       row.appendChild(el('span', 'pcs-m', sp[1].map(tcn).join('/')));
       // 招式：控制招 + 本系最强招
-      const mvAll = sp[2] || [];
+      const mvAll = movesFor(p.m) || [];
       const ctl = mvAll.filter(m => m[4] && m[5] >= 30)
         .sort((a, b) => (b[5] || 0) - (a[5] || 0))[0];
       const dmgBest = mvAll.filter(m => m[2] > 0)

@@ -63,6 +63,20 @@ function movesOf(p) {
   return picked.slice(0, 6).map(m => [m.key, m.type, m.power, m.isSpec, m.status, m.chance]);
 }
 
+// 招式表（运行时重建「这只精灵此刻能用的招」用）：key -> [type, power, isSpec, status, chance]
+const mvTab = {};
+for (const [key, m] of Object.entries(MOVES)) {
+  if (!m || !m.type) continue;
+  const st = MOVE_STATUS[key];
+  const status = st && st[0] && (st[1] || 0) >= 10 ? st[0] : null;
+  mvTab[key] = [m.type, m.cat === 'status' ? 0 : (m.power || 0), m.cat === 'spec' ? 1 : 0, status, status ? (st[1] || 0) : 0, m.acc == null ? 100 : m.acc];
+}
+// 每只精灵的升级学习表（游戏 POKEDEX.learn）：[[等级, 招式key], ...]
+const learn = {};
+for (const p of d.POKEDEX) {
+  learn[p.id] = (p.learn || []).filter(([, k]) => mvTab[k]).map(([l, k]) => [l, k]);
+}
+
 const species = {};
 for (const p of d.POKEDEX) {
   const name = (zh.pokemon[String(p.id)] || [p.name])[0];
@@ -183,7 +197,7 @@ const cfg = {
   THAW_CHANCE: d.CONFIG.THAW_CHANCE ?? 0.2,
 };
 
-const json = JSON.stringify({ species, chapters, chart, fam, trashPool, trashUnknown, needFights, cfg });
+const json = JSON.stringify({ species, chapters, chart, fam, trashPool, trashUnknown, needFights, cfg, mv: mvTab, learn });
 console.log('payload bytes:', json.length);
 console.log('有沿途池的章节:', Object.keys(trashPool).length, '| 含未知职业的章节:', Object.keys(trashUnknown).length);
 const tpl = fs.readFileSync('stage_template.js', 'utf8');

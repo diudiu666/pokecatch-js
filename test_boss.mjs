@@ -24,9 +24,9 @@ const src = fs.readFileSync('stage_template.js', 'utf8');
 const a = src.indexOf('// ---------- 关卡 ----------');
 const b = src.indexOf('// ---------- 写入 / 自动 ----------');
 const block = src.slice(a, b).replace(/^\/\/ -+ .* -+$/gm, '');
-const fn = new Function('species', 'chapters', 'chart', 'eff', 'fam', 'trashPool', 'trashUnknown', 'needFights', 'cfg',
+const fn = new Function('species', 'chapters', 'chart', 'eff', 'fam', 'trashPool', 'trashUnknown', 'needFights', 'cfg', 'MV', 'LEARN',
   block + '\nreturn { buildFights, recommend, liveFight, leagueBlock, trashWeight, trashFight, fightsFor };');
-const { buildFights, recommend, liveFight, leagueBlock, trashWeight, fightsFor } = fn(species, chapters, chart, eff, fam, trashPool, trashUnknown, needFights, cfg);
+const { buildFights, recommend, liveFight, leagueBlock, trashWeight, fightsFor } = fn(species, chapters, chart, eff, fam, trashPool, trashUnknown, needFights, cfg, BDATA.mv || {}, BDATA.learn || {});
 
 console.log('=== 联盟多连战识别 ===');
 const expect = { kanto: [10, 14], johto: [26, 30], hoenn: [44, 48], sinnoh: [61, 65], unova: [78, 83], kalos: [97, 101] };
