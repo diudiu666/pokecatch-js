@@ -84,6 +84,33 @@ for (const p of d.POKEDEX) {
   species[p.id] = [name, p.types, movesOf(p), [s.hp, s.atk, s.def, s.spa, s.spd, s.spe]];
 }
 
+// ---------- 形态种（form species）----------
+// 游戏 POKEDEX 里不止 721 种：KALOS.forms(52) + KALOS.megas(50) + FORMS.LIST(56) + UNOWN 字母(27)。
+// 存档里出现的就是这些 id（如野蛮鲈鱼-蓝条纹 55001、未知图腾 20101）。它们不在 POKEDEX 里，
+// 之前 nameOf 找不到就回退成 "55001" 这种数字串。这里给它们补 species 条目（类型/种族值/学习表从 base 继承）。
+const FORMS_ALL = [];
+for (const f of (d.KALOS?.forms || [])) FORMS_ALL.push(f);
+for (const f of (d.KALOS?.megas || [])) FORMS_ALL.push(f);
+for (const f of (d.FORMS_LIST || [])) FORMS_ALL.push(f);
+const UNOWN_LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '!', '?'];
+for (let i = 0; i < 27; i++) FORMS_ALL.push({ id: 20101 + i, base: 201, form: UNOWN_LETTERS[i] });
+const seenForm = new Set();
+for (const f of FORMS_ALL) {
+  if (!f || !f.id || seenForm.has(f.id) || species[f.id]) continue;
+  seenForm.add(f.id);
+  const base = d.POKEDEX.find(p => p.id === f.base);
+  if (!base) continue;
+  const st = f.stats || base.stats;
+  const nm = base.name;                       // 中文名取 base（zh.pokemon[base]）
+  const zhBase = (zh.pokemon[String(f.base)] || [nm])[0];
+  const fname = f.form || '';
+  const fzh = zh.formZh && zh.formZh[fname] ? zh.formZh[fname] : fname;
+  const label = zhBase ? (fzh ? zhBase + '（' + fzh + '）' : zhBase) : nm;
+  species[f.id] = [label, f.types || base.types, movesOf(base), [st.hp, st.atk, st.def, st.spa, st.spd, st.spe]];
+  learn[f.id] = learn[base.id] || [];
+}
+console.log('补形态种:', seenForm.size, '（总 species', Object.keys(species).length, '）');
+
 const CHAPTER_CN = {
   1: '灰色徽章', 2: '蓝色徽章', 3: '橙色徽章', 4: '彩虹徽章', 5: '粉红徽章',
   6: '金色徽章', 7: '深红徽章', 8: '绿色徽章', 9: '冠军之路', 10: '四天王·科拿',
@@ -120,6 +147,7 @@ for (const [from, arr] of Object.entries(d.EVOLUTIONS || {})) {
 }
 const fam = {};
 for (const p of d.POKEDEX) { const r = findRoot(p.id); if (r !== p.id) fam[p.id] = r; }
+for (const f of FORMS_ALL) { if (f && f.id && f.base != null) fam[f.id] = fam[f.base] ?? f.base; }
 
 // ---------- 沿途训练家：复刻 Game.trainerFor 的取池方式 ----------
 // 游戏逻辑：pool = 该区域遇敌池；若职业在 CLASS_TYPES 有属性，则按属性过滤该池；否则用整池。
